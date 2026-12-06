@@ -14,9 +14,15 @@ enum AppColors {
     static let textOnFill      = Color(.textOnFill)
 
     // MARK: Brand
-    static let primaryFill = Color(.primaryFill)
+    /// Brand green `#00E878`. A FILL color only — always pair with `textOnPrimary` (navy).
+    /// White text on it is 1.6:1 and fails WCAG.
+    static let primaryFill        = Color(.primaryFill)
+    static let primaryFillPressed = Color(.primaryFillPressed)
+    static let textOnPrimary      = Color(.textOnPrimary)
+    /// Green that passes as text: links, tinted labels, icons on surfaces.
     static let primaryText = Color(.primaryText)
     static let primarySoft = Color(.primarySoft)
+    static let mint        = Color(.mint)
     static let lavender    = Color(.lavender)
 
     // MARK: Status

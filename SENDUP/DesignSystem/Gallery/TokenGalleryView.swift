@@ -35,10 +35,26 @@ struct TokenGalleryView: View {
 
     private var brandSwatches: some View {
         VStack(spacing: AppSpacing.xs) {
-            swatch("primaryFill", AppColors.primaryFill, text: AppColors.textOnFill)
+            swatch("primaryFill + textOnPrimary", AppColors.primaryFill, text: AppColors.textOnPrimary)
+            swatch("primaryFillPressed", AppColors.primaryFillPressed, text: AppColors.textOnPrimary)
             swatch("primarySoft + primaryText", AppColors.primarySoft, text: AppColors.primaryText)
             swatch("primaryText on surface", AppColors.surface, text: AppColors.primaryText)
+            swatch("mint + textOnPrimary", AppColors.mint, text: AppColors.textOnPrimary)
+            swatch("lavender + textOnPrimary", AppColors.lavender, text: AppColors.textOnPrimary)
+            brandBanner
         }
+    }
+
+    /// Gradient is for brand highlights only (§2.5).
+    private var brandBanner: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+            Text("Танд зориулсан боломж").font(AppTypography.supporting)
+            Text("UP your life.").font(AppTypography.sectionTitle)
+        }
+        .foregroundStyle(AppColors.textOnPrimary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(AppSpacing.featuredPadding)
+        .background(AppGradient.brand, in: AppRadius.shape(AppRadius.feature))
     }
 
     private var statusRows: some View {
@@ -84,8 +100,8 @@ struct TokenGalleryView: View {
 
     private var radiusSamples: some View {
         HStack(spacing: AppSpacing.xs) {
-            ForEach([("sm", AppRadius.sm), ("ctrl", AppRadius.control),
-                     ("card", AppRadius.card), ("feat", AppRadius.feature)], id: \.0) { name, r in
+            ForEach([("sm", AppRadius.sm), ("md", AppRadius.md), ("lg", AppRadius.lg),
+                     ("xl", AppRadius.xl), ("2xl", AppRadius.xxl)], id: \.0) { name, r in
                 AppRadius.shape(r)
                     .fill(AppColors.primarySoft)
                     .frame(height: 64)

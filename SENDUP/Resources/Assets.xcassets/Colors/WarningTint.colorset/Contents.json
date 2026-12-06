@@ -7,8 +7,8 @@
         "components": {
           "alpha": "1.000",
           "red": "0xFE",
-          "green": "0xF5",
-          "blue": "0xE7"
+          "green": "0xF4",
+          "blue": "0xE5"
         }
       }
     },
@@ -18,9 +18,9 @@
         "color-space": "srgb",
         "components": {
           "alpha": "1.000",
-          "red": "0x43",
-          "green": "0x3A",
-          "blue": "0x39"
+          "red": "0x45",
+          "green": "0x3D",
+          "blue": "0x35"
         }
       },
       "appearances": [
