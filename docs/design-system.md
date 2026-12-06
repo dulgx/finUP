@@ -623,6 +623,39 @@ Rules enforced in code and tests:
 - Installment rows show principal / interest split and a labelled status badge (not color alone, FR-128).
 - DEBUG builds have a ladybug menu on Home to switch `MockScenario`; release builds never include it.
 
+### 6.11 Implementation (Phase 05) — Offer, contract, disbursement
+
+| Piece | File |
+|---|---|
+| `LoanOffer`, `OfferFee`, `MaterialTerm`, `OfferCostSummary`, `OfferMath`, `OfferAcceptance`, `LoanContract`, `ContractConsent`, `SigningChallenge`, `SignatureResult`, `SignedContract`, `BankAccount`, `DisbursementStatus`, `Disbursement` | `Domain/Models/Offer.swift` |
+| `OfferRepository`, `OfferFlowError` | `Domain/Repositories/OfferRepository.swift` |
+| `MockOfferRepository` (actor), `OfferMockScenario` | `Data/Mock/MockOfferRepository.swift` |
+| `OfferExpiry`, `OTPCode`, `ResendTimer`, `ContractSigningGate`, `DisbursementProgress`, status → badge/message (pure, unit-tested) | `Features/Offer/OfferLogic.swift` |
+| `OfferFlow` — public entry point, own `NavigationStack` | `Features/Offer/OfferFlow.swift` |
+| `OfferView`, `OfferExpiryBanner`, `OfferViewModel` | `Features/Offer/Offer/` |
+| `ContractView`, `ContractSignedView`, `SigningSheet` (+ private `OTPCodeField`), `ContractViewModel` | `Features/Offer/Contract/` |
+| `DisbursementView`, `DisbursementViewModel` | `Features/Offer/Disbursement/` |
+| Feature-local building blocks (`OfferAmountRow`, `OfferTermTile`, `ConsentCheckboxRow`, `OfferResultHeader`, `OfferNotice`, `OfferInfoRow`) | `Features/Offer/OfferComponents.swift` |
+
+```swift
+OfferFlow(repository: MockOfferRepository(), applicationReference: "SND-2026-004812") { disbursed in … }
+```
+
+Route: offer → contract → signed → disbursement (account → confirm → tracking → result). `onFinish(true)` only after a backend-confirmed `disbursed`.
+
+Rules enforced in code and tests:
+- Offer values are `confirmed` (§6.4): hero amount carries the Баталгаажсан badge; nothing on these screens is `estimated`.
+- Everything in §8 Financial disclosure is on the offer screen itself: amount, term, monthly nominal rate, effective annual rate (fees included), fees, installment, first payment date, total repayable, total cost, net amount received, full schedule (`InstallmentTimeline`), material terms.
+- `OfferCostSummary` is pure `Decimal`: total repayable = installments + fees added to repayment; net received = principal − upfront fees. If the schedule does not add up to the principal the offer cannot be accepted.
+- Acceptance sends the exact `version` shown (FR-098). Expired offers are blocked locally and by the backend (AC-05); a newer version shows "Санал шинэчлэгдсэн" and requires review again (FR-099).
+- Accept → alert restating amount and total; Decline → destructive confirmation dialog with warning haptic.
+- Expiry countdown ticks once per second with `TimelineView`; info tone, warning in the last hour, neutral when expired. VoiceOver reads minutes, not ticking seconds.
+- Contract: signing requires the end-of-document marker to scroll into view (or explicit "Гэрээг уншиж танилцсан") **and** every required consent. Marketing consent is in a separate card and never blocks signing (FR-102).
+- OTP: one real `TextField` (`.oneTimeCode`, number pad, paste) under six visual cells; digits sanitized; auto-submits on the 6th digit; resend unlocks from a date (`ResendTimer`), no running `Timer`. Wrong code → attempts left; 3 wrong → locked. Server failure → nothing is signed, retry requests a new code.
+- Disbursement: unverified accounts are listed but disabled; account numbers masked `•••• 4821`; confirmation alert states amount + bank + masked number. The idempotency key is reused for every retry of the same request and replaced only after a backend-confirmed failure (FR-113). A failed status refresh keeps the last known status with a stale notice — a network error is never shown as a failed disbursement, and only `disbursed` is shown as success (AC-07).
+- Success screens: `checkmark` symbol bounce (off with Reduce Motion) + success haptic. Signed contract share via `ShareLink`; PDF and receipt downloads are placeholders until the API exists.
+- DEBUG builds show the mock code (`123456`) on the signing sheet.
+
 ### 6.4 Amount provenance — estimated vs confirmed
 
 Every amount shown before contract signing carries a provenance. The three kinds must never look the same.
