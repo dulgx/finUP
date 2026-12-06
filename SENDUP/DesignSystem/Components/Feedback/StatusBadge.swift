@@ -30,7 +30,9 @@ struct StatusBadge: View {
         HStack(spacing: AppSpacing.xxs + 2) {
             Image(systemName: status.systemImage)
                 .accessibilityHidden(true)
+            // A status label is never truncated: in a narrow column it wraps instead (FR-128).
             Text(status.label)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(AppTypography.caption.weight(.semibold))
         .foregroundStyle(status.tone.colors.text)

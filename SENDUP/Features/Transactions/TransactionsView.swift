@@ -119,7 +119,8 @@ struct TransactionRow: View {
                     StatusBadge(transaction.status)
                 }
             }
-            Spacer(minLength: AppSpacing.xs)
+            // Text column takes all remaining width; a Spacer here would split it 50/50 and wrap titles.
+            .frame(maxWidth: .infinity, alignment: .leading)
             AmountView(value: transaction.amount, font: AppTypography.body.weight(.semibold), signed: true)
                 .fixedSize()
             Image(systemName: "chevron.right")
