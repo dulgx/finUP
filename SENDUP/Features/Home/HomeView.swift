@@ -8,6 +8,8 @@ struct HomeView: View {
     @State private var path = NavigationPath()
     @State private var sheet: Sheet?
     private let dependencies: AppDependencies
+    /// Switches the root tab (avatar → Профайл, "Бүх гүйлгээ" → Гүйлгээ).
+    private let onSelectTab: (RootTabView.TabID) -> Void
     var now: Date = .now
 
     enum Destination: Hashable { case faq, contact }
@@ -31,9 +33,10 @@ struct HomeView: View {
     @AppStorage(DebugSettings.mockScenarioKey) private var scenario = MockScenario.activeLoan.rawValue
     #endif
 
-    init(dependencies: AppDependencies) {
+    init(dependencies: AppDependencies, onSelectTab: @escaping (RootTabView.TabID) -> Void = { _ in }) {
         _viewModel = State(initialValue: HomeViewModel(repository: dependencies.dashboard))
         self.dependencies = dependencies
+        self.onSelectTab = onSelectTab
     }
 
     var body: some View {
@@ -46,7 +49,18 @@ struct HomeView: View {
             .background(AppColors.background)
             .refreshable { await viewModel.refresh() }
             .task { await viewModel.load() }
-            .toolbar { toolbar }
+            // The greeting is the header; an empty bar would only add height. The discreet-mode
+            // eye lives on the balance card, the debug menu on a long-press of the greeting.
+            .toolbar(.hidden, for: .navigationBar)
+            // Without a bar, scrolled content would show through behind the status bar.
+            .overlay(alignment: .top) {
+                GeometryReader { proxy in
+                    AppColors.background
+                        .frame(height: proxy.safeAreaInsets.top)
+                        .ignoresSafeArea(edges: .top)
+                }
+                .allowsHitTesting(false)
+            }
             .navigationDestination(for: Loan.self) { LoanDetailView(loan: $0, now: now) }
             .navigationDestination(for: Destination.self) { destination in
                 switch destination {
@@ -90,8 +104,11 @@ struct HomeView: View {
 
     private func dashboard(_ snapshot: DashboardSnapshot, _ layout: HomeLayout) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.cardGap) {
-            HomeHeader(firstName: snapshot.customerFirstName)
+            HomeHeader(firstName: snapshot.customerFirstName, onAvatar: { onSelectTab(.profile) })
                 .padding(.vertical, AppSpacing.xs)
+                #if DEBUG
+                .contextMenu { debugMenu }
+                #endif
 
             hero(layout.hero, snapshot: snapshot)
 
@@ -99,7 +116,7 @@ struct HomeView: View {
                 ApplicationStatusCard(application: application, emphasis: .standard)
             }
             if layout.showsActivity {
-                RecentActivityCard(items: snapshot.recentActivity)
+                RecentActivityCard(items: snapshot.recentActivity, onSeeAll: { onSelectTab(.transactions) })
             }
             if layout.showsProducts {
                 ProductsCard(products: snapshot.products) { sheet = .application($0) }
@@ -115,12 +132,10 @@ struct HomeView: View {
             OverdueHeroCard(loan: loan, overdue: overdue,
                             onPay: { sheet = .repayment(loan) },
                             onHelp: { path.append(Destination.contact) })
-            NavigationLink(value: loan) { OutstandingBalanceCard(loan: loan, emphasis: .standard) }
-                .buttonStyle(.plain)
+            BalanceCardLink(loan: loan, emphasis: .standard)
 
         case .activeLoan(let loan):
-            NavigationLink(value: loan) { OutstandingBalanceCard(loan: loan) }
-                .buttonStyle(.plain)
+            BalanceCardLink(loan: loan)
             if let next = loan.nextInstallment {
                 BentoRow {
                     NextPaymentCard(installment: next)
@@ -128,14 +143,12 @@ struct HomeView: View {
                 }
             }
             RepaymentProgressCard(loan: loan)
-            BentoRow {
-                AppButton(title: "Төлөлт хийх", systemImage: "arrow.left.arrow.right") {
-                    sheet = .repayment(loan)
-                }
-                AppButton(title: "Нэмэлт төлөлт", variant: .secondary) {
-                    soon("Нэмэлт төлөлт — Release 1.1.")
-                }
+            // One primary action at full width; the extra payment is a different job
+            // (prepaying principal), so it is a described row, not a twin button.
+            AppButton(title: "Төлөлт хийх", systemImage: "arrow.left.arrow.right") {
+                sheet = .repayment(loan)
             }
+            ExtraPaymentRow { soon("Нэмэлт төлөлт — Release 1.1.") }
 
         case .application(let application):
             ApplicationStatusCard(application: application)
@@ -171,23 +184,15 @@ struct HomeView: View {
         }
     }
 
-    // MARK: Toolbar
+    // MARK: Debug
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) { DiscreetModeToggle() }
-        #if DEBUG
-        ToolbarItem(placement: .topBarLeading) {
-            Menu {
-                Picker("Mock scenario", selection: $scenario) {
-                    ForEach(MockScenario.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-            } label: {
-                Image(systemName: "ladybug")
-            }
-            .accessibilityLabel("Debug: mock scenario")
+    #if DEBUG
+    @ViewBuilder private var debugMenu: some View {
+        Picker("Mock scenario", selection: $scenario) {
+            ForEach(MockScenario.allCases) { Text($0.title).tag($0.rawValue) }
         }
-        #endif
     }
+    #endif
 
     // MARK: Helpers
 

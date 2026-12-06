@@ -88,9 +88,13 @@ struct MockDashboardRepository: DashboardRepository {
 
     static let products: [LoanProduct] = [
         LoanProduct(id: "consumer", name: "Хэрэглээний зээл", tagline: "Өдөр тутмын хэрэгцээнд",
-                    minAmount: 500_000, maxAmount: 10_000_000, maxTermMonths: 24, monthlyRateFromPercent: 2.4),
+                    minAmount: 500_000, maxAmount: 10_000_000, maxTermMonths: 24, monthlyRateFromPercent: 2.4,
+                    requirements: ["18 нас хүрсэн Монгол Улсын иргэн", "Тогтмол орлоготой",
+                                   "Зээлийн мэдээллийн санд хугацаа хэтэрсэн зээлгүй"]),
         LoanProduct(id: "salary", name: "Цалингийн зээл", tagline: "Цалингаа барьцаалан",
-                    minAmount: 300_000, maxAmount: 20_000_000, maxTermMonths: 36, monthlyRateFromPercent: 1.9),
+                    minAmount: 300_000, maxAmount: 20_000_000, maxTermMonths: 36, monthlyRateFromPercent: 1.9,
+                    requirements: ["Нийгмийн даатгалын шимтгэлээ сүүлийн 6 сар төлсөн",
+                                   "Цалингаа банкаар авдаг", "Хугацаа хэтэрсэн зээлгүй"]),
     ]
 
     /// 12-month, 10,000,000 ₮ loan with equal principal installments.

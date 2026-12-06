@@ -6,6 +6,10 @@ struct SENDUPApp: App {
     @AppStorage(DebugSettings.mockScenarioKey) private var scenario = MockScenario.activeLoan.rawValue
     #endif
 
+    init() {
+        AppNavigationBar.applyEditorialTitles()
+    }
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG
