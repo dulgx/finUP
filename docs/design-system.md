@@ -623,6 +623,35 @@ Rules enforced in code and tests:
 - Installment rows show principal / interest split and a labelled status badge (not color alone, FR-128).
 - DEBUG builds have a ladybug menu on Home to switch `MockScenario`; release builds never include it.
 
+### 6.13 Implementation (Phase 07)
+
+Profile, notifications, and support (FR §7.19–7.21).
+
+| Piece | File |
+|---|---|
+| `CustomerProfile`, `VerificationStatus`, `TrustedDevice`, `NotificationPreference(Kind)`, `LegalDocument`, `ProfileSnapshot`, `PhoneMasking` | `Domain/Models/Profile.swift` |
+| `AppNotification`, `NotificationCategory`, `NotificationRoute`, `NotificationGroup`, `NotificationInbox` (pure) | `Domain/Models/AppNotification.swift` |
+| `FAQItem`, `FAQSearch` (pure), `SupportContact`, `ComplaintDraft`, `ComplaintValidation` (pure), `SupportTicket` | `Domain/Models/Support.swift` |
+| `ProfileRepository`, `NotificationRepository`, `SupportRepository` | `Domain/Repositories/` |
+| `MockProfileRepository`, `MockNotificationRepository`, `MockSupportRepository`, `MockFeatureOutcome` (`loaded / empty / failure`) | `Data/Mock/` |
+| `ProfileView` (tab root), `ProfileViewModel`, `BiometricClient`, personal info, devices, notification preferences, legal document | `Features/Profile/` |
+| `NotificationsView` (tab root), `NotificationsViewModel`, `NotificationPermissionClient`, `NotificationRow` | `Features/Notifications/` |
+| `SupportView`, `FAQView`, `ContactView` (pushable, no own stack), `ComplaintFormView` (sheet), `SupportLoader<Value>` | `Features/Support/` |
+
+Entry points: `ProfileView(repository:supportRepository:onSignOut:)`, `NotificationsView(repository:onRoute:onUnreadCountChange:)`, `SupportView(repository:)`, `FAQView(repository:)`, `ContactView(repository:)`. The trailing closures are optional; `onRoute` emits a `NotificationRoute` and the shell owns navigation.
+
+Rules enforced in code and tests:
+- Phone numbers are always masked: `+976 99•• ••33`; unknown formats show at most the last two digits. VoiceOver reads only the last two digits.
+- Inbox groups: `Өнөөдөр` · `Өчигдөр` · `Өмнөх`, newest first, empty groups omitted. Unread = dot **and** semibold title **and** “Уншаагүй” for VoiceOver. Mark-all-read is optimistic and reverts on failure.
+- Notification amounts go through `MoneyFormat.amount(_:hidden:)`, so discreet mode covers them.
+- The push-permission card appears only for `notDetermined` (system prompt on tap) or `denied` (opens Settings). The app never requests permission on launch or in an initializer.
+- FAQ search is case- and diacritic-insensitive and folds `ө → о`, `ү → у`, `ё → е`, `й → и`, so Russian-layout typing still matches. Every query word must match; question matches rank first.
+- Complaint form: category, subject (3–80), description (20–1000, live counter, hard cap), attachment placeholder. Errors appear only after the first submit. One idempotency key per form session (FR-194); the reference number is shown on success with a copy action. Cancelling a non-empty draft asks for confirmation.
+- Device sign-out, account sign-out, and discarding a complaint draft are confirmed with a destructive `confirmationDialog`. The current device cannot be signed out from the list.
+- Biometric sign-in can only be turned on after a successful biometric check; without enrolled biometrics (or without `NSFaceIDUsageDescription`) the row explains why it is unavailable.
+- Servicing notification categories (payment reminders, application status, transactions) are shown as mandatory and cannot be turned off.
+- Profile load failure replaces only the identity sections; preferences, support, and sign-out stay usable.
+
 ### 6.4 Amount provenance — estimated vs confirmed
 
 Every amount shown before contract signing carries a provenance. The three kinds must never look the same.
