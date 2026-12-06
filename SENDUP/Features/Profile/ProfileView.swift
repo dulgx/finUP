@@ -8,6 +8,7 @@ struct ProfileView: View {
     private let onSignOut: () -> Void
 
     @AppStorage(AppStorageKey.hideBalances) private var hideBalances = false
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
     @AppStorage(ProfileStorageKey.biometricSignIn) private var biometricSignIn = false
     @State private var confirmsSignOut = false
     @State private var showsPasscodeNotice = false
@@ -187,6 +188,15 @@ struct ProfileView: View {
             }
             .tint(AppColors.primaryFill)
             .sensoryFeedback(.selection, trigger: hideBalances)
+
+            Picker(selection: $appearance) {
+                ForEach(AppAppearance.allCases) { Text($0.title).tag($0.rawValue) }
+            } label: {
+                ProfileRowLabel(title: "Харагдах байдал", systemImage: "circle.lefthalf.filled")
+            }
+            .pickerStyle(.menu)
+            .tint(AppColors.textSecondary)
+            .sensoryFeedback(.selection, trigger: appearance)
 
             if viewModel.snapshot != nil {
                 NavigationLink {

@@ -5,6 +5,8 @@ struct RootTabView: View {
     enum TabID: Hashable { case home, loans, transactions, notifications, profile }
 
     let dependencies: AppDependencies
+    /// Ends the session; the root then shows sign-in (FR-017).
+    var onSignOut: () -> Void = {}
     @State private var selection: TabID = .home
     @State private var unreadCount = 0
 
@@ -26,7 +28,8 @@ struct RootTabView: View {
             }
             .badge(unreadCount)
             Tab("Профайл", systemImage: "person.crop.circle", value: .profile) {
-                ProfileView(repository: dependencies.profile, supportRepository: dependencies.support)
+                ProfileView(repository: dependencies.profile, supportRepository: dependencies.support,
+                            onSignOut: onSignOut)
             }
         }
         // Explicit brand tint: the global AccentColor alone is not reliably picked up by the tab bar.

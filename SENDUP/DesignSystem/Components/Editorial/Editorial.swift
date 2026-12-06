@@ -4,7 +4,7 @@ import SwiftUI
 // Spec: docs/design-system.md §6.14
 //
 // The signature moves, used sparingly so they stay loud:
-//   • one brand masthead per screen (mint→green gradient with grain, navy oversized heavy-italic
+//   • one brand masthead per screen (mint→green gradient, navy oversized heavy-italic
 //     figure, "UP" watermark)
 //   • numbered section headings ("01  Төлөлт") instead of boxed titles
 //   • kickers: a short green rule + tracked uppercase label
@@ -106,7 +106,6 @@ private struct BrandMasthead: ViewModifier {
                     // Soft light from the top-left, like printed stock catching light.
                     RadialGradient(colors: [Color.white.opacity(0.35), .clear],
                                    center: .topLeading, startRadius: 0, endRadius: 240)
-                    GrainNoise()
                     BrandWatermark()
                 }
                 .clipShape(shape)
@@ -122,40 +121,6 @@ extension View {
     /// The brand masthead. One per screen — it is the loudest thing on the page.
     /// Content is navy (`onBrandSurface`), never white: white on brand green is 1.6:1.
     func mastheadCard() -> some View { modifier(BrandMasthead()) }
-}
-
-/// Film-grain texture: deterministic specks (fixed seed, so it never shimmers on redraw).
-struct GrainNoise: View {
-    var body: some View {
-        Canvas { context, size in
-            var rng = SeededGenerator(seed: 0x5EED_F1A0)
-            let count = Int(size.width * size.height / 7)
-            for _ in 0..<count {
-                let x = Double.random(in: 0..<size.width, using: &rng)
-                let y = Double.random(in: 0..<size.height, using: &rng)
-                let light = Bool.random(using: &rng)
-                let alpha = Double.random(in: 0.02...0.10, using: &rng)
-                context.fill(Path(CGRect(x: x, y: y, width: 1, height: 1)),
-                             with: .color(light ? Color.white.opacity(alpha * 2) : Color.black.opacity(alpha)))
-            }
-        }
-        .drawingGroup()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// SplitMix64 — tiny deterministic RNG for the grain.
-struct SeededGenerator: RandomNumberGenerator {
-    private var state: UInt64
-    init(seed: UInt64) { state = seed }
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
-    }
 }
 
 /// Oversized italic "UP" bleeding off the bottom-right corner — the app icon's mark as texture.

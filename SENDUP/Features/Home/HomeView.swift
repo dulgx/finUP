@@ -97,6 +97,17 @@ struct HomeView: View {
                 }
                 .bentoCard()
                 helpRow
+                #if DEBUG
+                // The greeting (and its long-press menu) is not shown here, so keep a way back.
+                Menu {
+                    debugMenu
+                } label: {
+                    Label("Сценари солих", systemImage: "ladybug")
+                        .font(AppTypography.footnote.weight(.semibold))
+                        .foregroundStyle(AppColors.textSecondary)
+                        .frame(minHeight: AppHitTarget.minimum)
+                }
+                #endif
             }
             .padding(.top, AppSpacing.xl)
         }
