@@ -25,6 +25,19 @@ enum AppStorageKey {
     static let hideBalances = "hideBalances"
 }
 
+extension MoneyFormat {
+    /// Amount text for use inside a sentence (where `AmountView` cannot be used).
+    /// Every customer-specific amount must go through this so discreet mode covers it.
+    static func amount(_ value: Decimal, hidden: Bool) -> String {
+        hidden ? masked : amount(value)
+    }
+
+    /// VoiceOver counterpart of `amount(_:hidden:)` — a hidden amount is never spoken.
+    static func spoken(_ value: Decimal, hidden: Bool) -> String {
+        hidden ? AmountDisplay.spokenMasked : spoken(value)
+    }
+}
+
 /// Pure display logic for an amount — kept separate from the view so it is unit-testable.
 struct AmountDisplay: Equatable, Sendable {
     let text: String

@@ -110,4 +110,10 @@ struct AsOfLabelTests {
         #expect(AsOfLabel.format(today, now: now, calendar: calendar) == "09:05")
         #expect(AsOfLabel.format(earlier, now: now, calendar: calendar) == "12-р сарын 5, 09:05")
     }
+
+    @Test func sentenceAmountsRespectDiscreetMode() {
+        #expect(MoneyFormat.amount(1_234_567, hidden: true) == MoneyFormat.masked)
+        #expect(MoneyFormat.amount(1_234_567, hidden: false) == MoneyFormat.amount(1_234_567))
+        #expect(MoneyFormat.spoken(1_234_567, hidden: true) == AmountDisplay.spokenMasked)
+    }
 }

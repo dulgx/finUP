@@ -4,6 +4,7 @@ import SwiftUI
 struct LoanDetailView: View {
     let loan: Loan
     var now: Date = .now
+    @AppStorage(AppStorageKey.hideBalances) private var hideBalances = false
 
     var body: some View {
         ScrollView {
@@ -51,7 +52,7 @@ struct LoanDetailView: View {
                 .foregroundStyle(AppColors.danger.text)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: AppSpacing.xxs) {
-                Text("\(MoneyFormat.amount(overdue.amount)) · \(overdue.daysOverdue) хоног хэтэрсэн")
+                Text("\(MoneyFormat.amount(overdue.amount, hidden: hideBalances)) · \(overdue.daysOverdue) хоног хэтэрсэн")
                     .font(AppTypography.cardTitle)
                     .foregroundStyle(AppColors.danger.text)
                     .monospacedDigit()
@@ -67,7 +68,7 @@ struct LoanDetailView: View {
     private var terms: some View {
         VStack(spacing: AppSpacing.cardGap) {
             BentoRow {
-                term("Зээлийн дүн", MoneyFormat.amount(loan.principal))
+                term("Зээлийн дүн", MoneyFormat.amount(loan.principal, hidden: hideBalances))
                 term("Хүү", "Сарын \(loan.monthlyRatePercent.formatted())%")
             }
             BentoRow {
@@ -95,6 +96,7 @@ struct LoanDetailView: View {
 struct InstallmentTimeline: View {
     let installments: [Installment]
     var now: Date = .now
+    @AppStorage(AppStorageKey.hideBalances) private var hideBalances = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -125,7 +127,7 @@ struct InstallmentTimeline: View {
                     AmountView(value: item.amount, font: AppTypography.body.weight(.semibold))
                         .fixedSize()
                 }
-                Text("Үндсэн \(MoneyFormat.amount(item.principal)) · Хүү \(MoneyFormat.amount(item.interest))")
+                Text("Үндсэн \(MoneyFormat.amount(item.principal, hidden: hideBalances)) · Хүү \(MoneyFormat.amount(item.interest, hidden: hideBalances))")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textSecondary)
                     .monospacedDigit()
@@ -136,7 +138,7 @@ struct InstallmentTimeline: View {
         .opacity(item.status == .paid ? 0.75 : 1)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(item.number)-р төлөлт, \(DueCountdown.dateText(item.dueDate)), "
-                            + "\(MoneyFormat.spoken(item.amount)), \(item.status.badge.label)")
+                            + "\(MoneyFormat.spoken(item.amount, hidden: hideBalances)), \(item.status.badge.label)")
     }
 }
 

@@ -99,6 +99,7 @@ struct RepaymentProgressCard: View {
     let loan: Loan
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
+    @AppStorage(AppStorageKey.hideBalances) private var hideBalances = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -121,7 +122,7 @@ struct RepaymentProgressCard: View {
             HStack {
                 Text("Төлсөн үндсэн зээл")
                 Spacer()
-                Text("\(MoneyFormat.amount(loan.paidPrincipal)) / \(MoneyFormat.amount(loan.principal))")
+                Text("\(MoneyFormat.amount(loan.paidPrincipal, hidden: hideBalances)) / \(MoneyFormat.amount(loan.principal, hidden: hideBalances))")
                     .monospacedDigit()
             }
             .font(AppTypography.footnote)
@@ -130,7 +131,7 @@ struct RepaymentProgressCard: View {
         .bentoCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Төлөлтийн явц: \(loan.termMonths)-аас \(loan.paidInstallments) төлөлт хийсэн. "
-                            + "Төлсөн үндсэн зээл \(MoneyFormat.spoken(loan.paidPrincipal)).")
+                            + "Төлсөн үндсэн зээл \(MoneyFormat.spoken(loan.paidPrincipal, hidden: hideBalances)).")
         .onAppear {
             // Restrained, once (§10). Reduce Motion: no animation.
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6)) { shown = true }
@@ -145,6 +146,7 @@ struct OverdueHeroCard: View {
     let overdue: OverdueInfo
     let onPay: () -> Void
     let onHelp: () -> Void
+    @AppStorage(AppStorageKey.hideBalances) private var hideBalances = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
@@ -175,7 +177,7 @@ struct OverdueHeroCard: View {
     /// Never invent penalty amounts (FR §8.5) — only show charges the loan system confirmed.
     private var chargesText: String {
         if let charges = overdue.confirmedCharges {
-            "Үүнд хугацаа хэтрүүлсний хүү \(MoneyFormat.amount(charges)) багтсан."
+            "Үүнд хугацаа хэтрүүлсний хүү \(MoneyFormat.amount(charges, hidden: hideBalances)) багтсан."
         } else {
             "Нэмэгдэл хүүг зээлийн систем тооцоолсны дараа энд харагдана."
         }
@@ -347,6 +349,7 @@ struct CompletedLoanCard: View {
     let loan: Loan
     let onContract: () -> Void
     let onHistory: () -> Void
+    @AppStorage(AppStorageKey.hideBalances) private var hideBalances = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
@@ -359,7 +362,7 @@ struct CompletedLoanCard: View {
                 Text("Зээл бүрэн төлөгдөж хаагдлаа")
                     .font(AppTypography.sectionTitle)
                     .foregroundStyle(AppColors.textPrimary)
-                Text("Гэрээ \(loan.contractNumber) · \(MoneyFormat.amount(loan.principal))")
+                Text("Гэрээ \(loan.contractNumber) · \(MoneyFormat.amount(loan.principal, hidden: hideBalances))")
                     .font(AppTypography.supporting)
                     .foregroundStyle(AppColors.textSecondary)
                     .monospacedDigit()
