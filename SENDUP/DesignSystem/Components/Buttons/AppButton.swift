@@ -31,7 +31,8 @@ enum AppButtonVariant: Sendable, CaseIterable {
         }
     }
 
-    var height: CGFloat { self == .tertiary ? AppHitTarget.minimum : 50 }
+    /// Art Direction: 52–56 pt.
+    var height: CGFloat { self == .tertiary ? AppHitTarget.minimum : 54 }
 }
 
 struct AppButtonStyle: ButtonStyle {
@@ -65,16 +66,16 @@ private struct AppButtonBody: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, AppSpacing.md)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: variant.height)
-            .background(variant.background(pressed: pressed), in: AppRadius.shape(AppRadius.control))
+            .background(variant.background(pressed: pressed), in: AppRadius.shape(AppRadius.button))
             .overlay {
                 if variant == .secondary {
-                    AppRadius.shape(AppRadius.control).strokeBorder(AppColors.hairline, lineWidth: 1)
+                    AppRadius.shape(AppRadius.button).strokeBorder(AppColors.hairline, lineWidth: 1)
                 }
             }
-            .contentShape(AppRadius.shape(AppRadius.control))
+            .contentShape(AppRadius.shape(AppRadius.button))
             .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
-            .animation(AppMotion.micro, value: pressed)
+            .animation(AppMotion.press, value: pressed)
     }
 }
 

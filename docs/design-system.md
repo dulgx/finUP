@@ -1,9 +1,9 @@
-# SENDUP — Design System v1.3
+# SENDUP — Design System v1.4
 
 **Product:** SENDUP — mobile lending app  
 **Platform:** iOS 26.0+ (iPhone)  
 **UI technology:** SwiftUI  
-**Visual direction:** Premium Digital Banking · Modern Fintech · Apple Liquid Glass  
+**Visual direction:** Modern Minimal Fintech · Bold Editorial · Friendly Digital Banking (Art Direction v1.0)  
 **Primary layout language:** Bento Grid  
 **Localization:** Mongolian (₮, mn-MN)  
 **Themes:** Light + Dark (both first-class)  
@@ -12,6 +12,17 @@
 ---
 
 ## 0. Changelog
+
+### v1.4 — 6 December 2026 · Art Direction v1.0 + Phase 03
+
+| # | Area | Change | Reason |
+|---|---|---|---|
+| 1 | Buttons | Height 50 → **54 pt** (tertiary 44 pt); radius `control` (12) → **`button` = `lg` 16**. Press: scale 0.97 + `AppMotion.press` (120 ms). | Art Direction: buttons 52–56 pt, radius 14–16, press 100–150 ms. |
+| 2 | Cards | Cards get a **1 pt `hairline` border**; shadow only on `.featured` (hero) cards (`AppElevation.sm`), standard cards are flat. Radius stays `xl` 20. | Art Direction: radius 20, subtle border, minimal shadow. |
+| 3 | Typography | `display` = largeTitle **heavy italic**; new `heroTitle` = title heavy italic (greeting name, brand lines). Hero amounts use `display`. | Art Direction: "Bold Editorial" — bold italic for amounts and headings. |
+| 4 | Motion | New `AppMotion.press` (0.12 s) and `AppMotion.countUp` (0.5 s smooth); hero amounts count up on change. | Art Direction: press 100–150 ms, count-up 400–600 ms. |
+| 5 | Color | Ratio fixed at **70 / 20 / 10** (neutral surfaces / navy text / green accent). No full-green backgrounds, no colorful cards; gradient only on the single brand promo card. | Art Direction. |
+| 6 | Home | Phase 03 Home dashboard and loan details implemented (§6.9). | Roadmap Phase 03. |
 
 ### v1.3 — 6 December 2026 · SENDUP brand
 
@@ -528,7 +539,7 @@ Every component ships with these states where applicable: **default, pressed, di
 | Loading | same as variant | `ProgressView` replaces label | Width does not change; tap disabled |
 | Disabled | 40% opacity of variant | | Still readable; add hint text explaining why |
 
-Height: 50 pt (primary / secondary), radius `AppRadius.control`. Press state: scale 0.97 + `AppMotion.micro`.
+Height: 54 pt (primary / secondary / destructive), 44 pt (tertiary); radius `AppRadius.button` (16). Press state: scale 0.97 + `AppMotion.press` (120 ms).
 
 ### 6.2 Inputs
 
@@ -577,6 +588,40 @@ Input states: default (`surface` + 1 pt `hairline`), focused (`primaryFill` bord
 - Only `PaymentStatus.succeeded` uses the success tone; `processing` and `pending` never look paid (FR-141, enforced by a unit test).
 - `AsOfLabel` dates are built from calendar components (`12-р сарын 5, 09:05`) because the `mn_MN` locale renders months as Roman numerals (`XII/05`).
 - `LoanStatus.writtenOff` shows a placeholder label until Compliance supplies approved wording (FR §9.2).
+
+### 6.9 Implementation (Phase 03) — Home and loan overview
+
+| Piece | File |
+|---|---|
+| `Loan`, `Installment`, `OverdueInfo`, `ApplicationSummary`, `Eligibility`, `LoanProduct`, `ActivityItem`, `DashboardSnapshot` | `Domain/Models/Dashboard.swift` |
+| `DashboardRepository`, `RepositoryError` | `Domain/Repositories/DashboardRepository.swift` |
+| `MockDashboardRepository`, `MockScenario` | `Data/Mock/MockDashboardRepository.swift` |
+| `HomeLayout`, `HomeHero`, `DueCountdown` (pure, unit-tested) | `Features/Home/HomeLayout.swift` |
+| `HomeViewModel` (`loading / loaded / failed`) | `Features/Home/HomeViewModel.swift` |
+| Home cards (balance, next payment, due date, progress, overdue hero, limit, promo, products, application stepper, completed, activity, shortcuts) | `Features/Home/HomeCards.swift` |
+| `HomeView` | `Features/Home/HomeView.swift` |
+| `LoanDetailView`, `InstallmentTimeline` | `Features/Loans/LoanDetailView.swift` |
+| `RootTabView`, `LoansView` | `Features/Shell/RootTabView.swift` |
+
+**Hero priority** (one hero per customer, derived in `HomeLayout.make`): overdue → active loan → application in progress → completed loan → new customer.
+
+| State | Cards, in order |
+|---|---|
+| Overdue | Overdue hero (danger tint, amount, days, Pay now + Help) · balance · activity · help |
+| Active loan | Balance (featured) · next payment + due date · repayment progress · Pay / Extra payment · activity · help |
+| Application | Application card with 5-step stepper (Илгээсэн → Шалгаж байна → Шийдвэр → Гэрээ → Олголт) · products · help |
+| Completed | Closure record (contract, history) · available limit (secondary) · activity · help |
+| New customer | Available limit (indicative) · brand promo · products · help |
+| Load failure | Error card with reference code + Retry · help |
+
+Rules enforced in code and tests:
+- No product promotion while a loan is overdue or open (§20C).
+- The app never shows an invented penalty amount; it shows only `confirmedCharges` from the server, otherwise an explanatory line (FR §8.5).
+- A failed pull-to-refresh keeps the data already on screen (FR-195).
+- Loading shows a skeleton with the same shape as the active-loan dashboard so nothing jumps when data arrives.
+- Due dates: `Өнөөдөр`, `Маргааш`, `N хоног үлдсэн`, `N хоног хэтэрсэн`; dates as `12-р сарын 15`.
+- Installment rows show principal / interest split and a labelled status badge (not color alone, FR-128).
+- DEBUG builds have a ladybug menu on Home to switch `MockScenario`; release builds never include it.
 
 ### 6.4 Amount provenance — estimated vs confirmed
 
@@ -1029,6 +1074,14 @@ Dark mode and accessibility are built in from Phase 01, not deferred to Phase 08
 - Financial transparency and user trust take priority over visual effects.
 
 **Recommended design balance:** 70% clean solid surfaces and structured Bento Grid, 20% typography / data visualization, 10% Liquid Glass and decorative effects.
+
+**Art Direction v1.0 (v1.4):** Modern Minimal Fintech + Bold Editorial + Friendly Digital Banking.
+- Color ratio 70 / 20 / 10: neutral surfaces, navy text, green accent.
+- Bold italic (heavy) for hero amounts, names, and brand lines; everything else regular SF Pro.
+- Buttons 54 pt, radius 16; cards radius 20 with a hairline border; shadow only on hero cards.
+- Press feedback 120 ms; hero amounts count up in 500 ms.
+- Avoid: heavy gradients, glassmorphism on content, colorful cards, full-green backgrounds.
+- Components are product-neutral (amount, status, card, button), so SENDUP can grow from lending into a broader financial platform without a redesign.
 
 ---
 

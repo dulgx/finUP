@@ -77,7 +77,7 @@ struct AmountView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
-                .animation(AppMotion.micro, value: display)
+                .animation(AppMotion.countUp, value: display)
                 .onLongPressGesture(minimumDuration: 0.4) { revealTemporarily() }
                 .accessibilityLabel(display.spokenText)
                 .accessibilityHint(maskable && hideBalances && !revealed ? "Харахын тулд удаан дарна уу" : "")

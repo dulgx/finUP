@@ -2,8 +2,10 @@ import SwiftUI
 
 /// Type scale bound to Dynamic Type text styles. Spec: docs/design-system.md §3
 enum AppTypography {
-    /// 34 pt · Bold · Rounded — hero balance / limit only.
-    static let display      = Font.system(.largeTitle, design: .rounded, weight: .bold)
+    /// 34 pt · Heavy · Italic — hero amounts. Echoes the bold italic wordmark (Art Direction v1.0 §2).
+    static let display      = Font.system(.largeTitle, weight: .heavy).italic()
+    /// 28 pt · Heavy · Italic — screen hero titles ("Сайн байна уу, Бат").
+    static let heroTitle    = Font.system(.title, weight: .heavy).italic()
     /// 28 pt · Bold
     static let pageTitle    = Font.system(.title, weight: .bold)
     /// 22 pt · Semibold

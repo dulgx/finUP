@@ -23,9 +23,9 @@ struct BentoRow<Content: View>: View {
 }
 
 enum CardEmphasis: Sendable {
-    /// 16 pt padding, `radius-xl`.
+    /// 16 pt padding, `radius-xl`, hairline border, no shadow.
     case standard
-    /// 20 pt padding, `radius-2xl`, `shadow-md` — one per screen section.
+    /// 20 pt padding, `radius-2xl`, hairline border + `shadow-sm` — one per screen section.
     case featured
 }
 
@@ -35,11 +35,14 @@ private struct BentoCardStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         let featured = emphasis == .featured
+        let shape = AppRadius.shape(featured ? AppRadius.feature : AppRadius.card)
         content
             .padding(featured ? AppSpacing.featuredPadding : AppSpacing.cardPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(background, in: AppRadius.shape(featured ? AppRadius.feature : AppRadius.card))
-            .elevation(featured ? .md : .sm)
+            .background(background, in: shape)
+            // Art Direction: subtle border, shadows only where they add hierarchy.
+            .overlay(shape.strokeBorder(AppColors.hairline, lineWidth: 1))
+            .elevation(featured ? .sm : .flat)
     }
 }
 
