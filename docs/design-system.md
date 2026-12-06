@@ -783,6 +783,21 @@ Rules enforced in code and tests:
 - Servicing notification categories (payment reminders, application status, transactions) are shown as mandatory and cannot be turned off.
 - Profile load failure replaces only the identity sections; preferences, support, and sign-out stay usable.
 
+### 6.14 Editorial primitives (v1.5)
+
+Code: `SENDUP/DesignSystem/Components/Editorial/Editorial.swift`. These carry the "Bold Editorial" half of the art direction. They stay loud only because they are rare.
+
+| Primitive | Use | Rule |
+|---|---|---|
+| `mastheadCard()` | The masthead: Home balance (or the available limit for a new customer), Loans lead loan, Transactions month total, Profile header. Brand gradient `BrandMint → PrimaryFill → PrimaryFillPressed`, soft top-left light, deterministic film grain (`GrainNoise`, seeded so it never shimmers), "UP" watermark, green glow | **One per screen.** Sets `onBrandSurface`, so shared components switch to navy `TextOnPrimary` / `TextOnPrimaryMuted` in light and dark mode — never white on green. Pairs are contrast-checked in `generate_colors.py` |
+| Masthead figure | `MastheadFont`, 54 pt heavy italic, tracking −1.5, scales with Dynamic Type (capped) | Masthead amount, calendar day, progress percent only |
+| `Kicker` / `BentoCardHeader` | 14×3 pt green rule + tracked uppercase label | Must fit on one line in a half-width card; shorten the copy rather than wrap |
+| `EditorialSectionHeader` | "01  Төлөлт ······ Бүгд →" with a hairline rule above | Numbered sections on the page background, not inside cards |
+| `SegmentedProgress` | One segment per installment; next one outlined | Shows how many installments, not only a ratio |
+| `Dateline` | "Ням · 12-р сарын 6" header kicker | Built from components (mn_MN gives Roman-numeral months) |
+
+Lists of past activity sit flat on the page background with hairline rules (editorial table) rather than inside a card.
+
 ### 6.4 Amount provenance — estimated vs confirmed
 
 Every amount shown before contract signing carries a provenance. The three kinds must never look the same.

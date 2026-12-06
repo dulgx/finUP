@@ -46,6 +46,8 @@ TOKENS = {
     "DangerFill":  ("#CE1D23", "#CE1D23"), "DangerText":  ("#CE1D23", "#ED7F83"), "DangerTint":  ("#FCE9EA", "#422A3E"),
     "InfoFill":    ("#1A65D5", "#1A65D5"), "InfoText":    ("#1A65D5", "#73A5EE"), "InfoTint":    ("#E8F0FC", "#21375D"),
     "NeutralFill": ("#60697D", "#60697D"), "NeutralText": ("#60697D", "#98A0B0"), "NeutralTint": ("#EDEEF0", "#283249"),
+    # Secondary text on brand-green surfaces (masthead): navy family, quieter than TextOnPrimary.
+    "TextOnPrimaryMuted": ("#1E3D31", "#1E3D31"),
     # Decorative (charts, progress) — brand semantic values, never for text
     "SuccessDecor": ("#16A36A", "#16A36A"),
     "WarningDecor": ("#F5A623", "#F5A623"),
@@ -60,7 +62,9 @@ CONTRAST_PAIRS = (
     + [(f"{k}Text", s) for k in ["Success", "Warning", "Danger", "Info", "Neutral"] for s in SURFACES + [f"{k}Tint"]]
     + [("TextOnFill", f"{k}Fill") for k in ["Success", "Warning", "Danger", "Info", "Neutral"]]
     + [("TextOnPrimary", "PrimaryFill"), ("TextOnPrimary", "PrimaryFillPressed"), ("TextOnPrimary", "BrandMint"),
-       ("PrimaryText", "PrimarySoft"), ("TextPrimary", "PrimarySoft")]
+       ("PrimaryText", "PrimarySoft"), ("TextPrimary", "PrimarySoft"),
+       ("TextOnPrimaryMuted", "PrimaryFill"), ("TextOnPrimaryMuted", "PrimaryFillPressed"),
+       ("TextOnPrimaryMuted", "BrandMint")]
 )
 MIN_RATIO = 4.5
 

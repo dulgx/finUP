@@ -48,9 +48,33 @@ struct TransactionMonth: Identifiable, Hashable, Sendable {
 
     /// "2026 оны 12-р сар" — from components; `mn_MN` renders months as Roman numerals.
     var title: String { "\(year) оны \(month)-р сар" }
+
+    /// What the customer paid this month: outgoing transactions the backend marked succeeded.
+    /// Pending, failed and reversed payments never count (FR-141).
+    var confirmedPaidOut: Decimal {
+        transactions.filter { $0.status.isConfirmedPaid && $0.amount < 0 }
+            .reduce(Decimal(0)) { $0 + $1.amount.magnitude }
+    }
+
+    /// Transactions still waiting on a final status.
+    var unsettledCount: Int {
+        transactions.filter { [.created, .pending, .processing].contains($0.status) }.count
+    }
 }
 
 enum TransactionGrouping {
+    /// The most recent month with a confirmed payment, so the masthead never leads with a bare 0 ₮
+    /// while a payment is only pending. Falls back to the latest month. The label names the month.
+    static func summaryMonth(_ months: [TransactionMonth]) -> TransactionMonth? {
+        months.first { $0.confirmedPaidOut > 0 } ?? months.first
+    }
+
+    /// "12-р сарын 6, 09:41" — the row date under a month heading, so the year is not repeated.
+    static func rowDate(_ date: Date, calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.month, .day, .hour, .minute], from: date)
+        return String(format: "%d-р сарын %d, %02d:%02d", c.month ?? 0, c.day ?? 0, c.hour ?? 0, c.minute ?? 0)
+    }
+
     /// Filters, then groups by calendar month. Months newest first; transactions newest first within a month.
     static func months(_ transactions: [Transaction], filter: TransactionFilter = .all,
                        calendar: Calendar = .current) -> [TransactionMonth] {

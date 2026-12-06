@@ -25,6 +25,7 @@ struct BadgeStatus: Hashable, Sendable {
 
 struct StatusBadge: View {
     let status: BadgeStatus
+    @Environment(\.onBrandSurface) private var onBrand
 
     var body: some View {
         HStack(spacing: AppSpacing.xxs + 2) {
@@ -35,10 +36,12 @@ struct StatusBadge: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(AppTypography.caption.weight(.semibold))
-        .foregroundStyle(status.tone.colors.text)
+        // On brand green a pale tone tint disappears: use a navy pill with mint text instead.
+        // The tone still reads through the icon and label.
+        .foregroundStyle(onBrand ? AppColors.mint : status.tone.colors.text)
         .padding(.horizontal, AppSpacing.sm - 2)
         .padding(.vertical, AppSpacing.xxs + 2)
-        .background(status.tone.colors.tint, in: Capsule())
+        .background(onBrand ? AppColors.textOnPrimary : status.tone.colors.tint, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(status.label)
     }

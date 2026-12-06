@@ -24,6 +24,8 @@ enum AppColors {
     static let primarySoft = Color(.primarySoft)
     static let mint        = Color(.brandMint)
     static let lavender    = Color(.lavender)
+    /// Secondary text on brand green (masthead). Contrast-checked against mint, fill and pressed.
+    static let textOnPrimaryMuted = Color(.textOnPrimaryMuted)
 
     // MARK: Status
     /// Three roles per status color.

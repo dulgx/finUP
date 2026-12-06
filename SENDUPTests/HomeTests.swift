@@ -165,3 +165,15 @@ struct HomeRefinementTests {
         }
     }
 }
+
+@Suite("Editorial — dateline")
+struct DatelineTests {
+    @Test("Weekday and month are built from components, never Roman numerals")
+    func dateline() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Ulaanbaatar")!
+        // 6 December 2026 is a Sunday.
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 10))!
+        #expect(Dateline.text(date, calendar: calendar) == "Ням · 12-р сарын 6")
+    }
+}

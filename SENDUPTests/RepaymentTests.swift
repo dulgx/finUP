@@ -465,3 +465,40 @@ struct TransactionHistoryTests {
         #expect(vm.months.flatMap(\.transactions).allSatisfy { $0.kind == .fee })
     }
 }
+
+@Suite("Transactions masthead")
+struct TransactionMastheadTests {
+    private func tx(_ id: String, _ amount: Decimal, _ status: PaymentStatus, day: Int, month: Int = 12) -> Transaction {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Ulaanbaatar")!
+        let date = calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 9, minute: 5))!
+        return Transaction(id: id, kind: .repayment, title: "Төлөлт", amount: amount, date: date, status: status,
+                           reference: id, loanContractNumber: "C-1", methodTitle: nil)
+    }
+
+    @Test("Only succeeded outgoing payments count as paid (FR-141)")
+    func confirmedPaidOut() {
+        let month = TransactionMonth(year: 2026, month: 12, transactions: [
+            tx("a", -100, .succeeded, day: 1), tx("b", -50, .pending, day: 2),
+            tx("c", -70, .failed, day: 3), tx("d", 500, .succeeded, day: 4),
+        ])
+        #expect(month.confirmedPaidOut == 100)
+        #expect(month.unsettledCount == 1)
+    }
+
+    @Test("Masthead skips a month with only pending/failed payments")
+    func summaryMonthSkipsZero() {
+        let december = TransactionMonth(year: 2026, month: 12, transactions: [tx("p", -50, .pending, day: 2)])
+        let november = TransactionMonth(year: 2026, month: 11, transactions: [tx("s", -80, .succeeded, day: 5, month: 11)])
+        #expect(TransactionGrouping.summaryMonth([december, november])?.month == 11)
+        #expect(TransactionGrouping.summaryMonth([december])?.month == 12)
+    }
+
+    @Test("Row date omits the year")
+    func rowDate() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Ulaanbaatar")!
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 9, minute: 41))!
+        #expect(TransactionGrouping.rowDate(date, calendar: calendar) == "12-р сарын 6, 09:41")
+    }
+}

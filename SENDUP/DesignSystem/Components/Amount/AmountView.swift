@@ -74,6 +74,7 @@ struct AmountView: View {
     var maskable = true
 
     @AppStorage(AppStorageKey.hideBalances) private var hideBalances = false
+    @Environment(\.onBrandSurface) private var onBrand
     @State private var revealed = false
     @State private var revealTask: Task<Void, Never>?
 
@@ -86,7 +87,8 @@ struct AmountView: View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
             Text(display.text)
                 .financialFont(font)
-                .foregroundStyle(display.isSecondary ? AppColors.textSecondary : AppColors.textPrimary)
+                .foregroundStyle(display.isSecondary ? AppColors.secondaryText(onBrand: onBrand)
+                                                     : AppColors.text(onBrand: onBrand))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())

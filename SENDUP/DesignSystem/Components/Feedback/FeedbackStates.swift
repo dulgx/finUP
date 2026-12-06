@@ -119,11 +119,12 @@ struct OfflineBanner: View {
 /// "Шинэчилсэн: 16:24" — freshness indicator for balances and payment status.
 struct AsOfLabel: View {
     let date: Date
+    @Environment(\.onBrandSurface) private var onBrand
 
     var body: some View {
         Label("Шинэчилсэн: \(Self.format(date))", systemImage: "clock.arrow.circlepath")
             .font(AppTypography.caption)
-            .foregroundStyle(AppColors.textSecondary)
+            .foregroundStyle(AppColors.secondaryText(onBrand: onBrand))
             .monospacedDigit()
     }
 

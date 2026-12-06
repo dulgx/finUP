@@ -103,8 +103,12 @@ struct HomeView: View {
     }
 
     private func dashboard(_ snapshot: DashboardSnapshot, _ layout: HomeLayout) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.cardGap) {
-            HomeHeader(firstName: snapshot.customerFirstName, onAvatar: { onSelectTab(.profile) })
+        // Numbered sections read like a magazine index: "01 Төлөлт", "02 Сүүлийн гүйлгээ", "03 Тусламж".
+        let paymentSections = if case .activeLoan = layout.hero { 1 } else { 0 }
+        let activityIndex = paymentSections + 1
+        let helpIndex = activityIndex + (layout.showsActivity ? 1 : 0)
+        return VStack(alignment: .leading, spacing: AppSpacing.cardGap) {
+            HomeHeader(firstName: snapshot.customerFirstName, now: now, onAvatar: { onSelectTab(.profile) })
                 .padding(.vertical, AppSpacing.xs)
                 #if DEBUG
                 .contextMenu { debugMenu }
@@ -115,12 +119,15 @@ struct HomeView: View {
             if layout.showsApplicationCard, let application = snapshot.application {
                 ApplicationStatusCard(application: application, emphasis: .standard)
             }
-            if layout.showsActivity {
-                RecentActivityCard(items: snapshot.recentActivity, onSeeAll: { onSelectTab(.transactions) })
-            }
             if layout.showsProducts {
                 ProductsCard(products: snapshot.products) { sheet = .application($0) }
             }
+            if layout.showsActivity {
+                EditorialSectionHeader(index: activityIndex, title: "Сүүлийн гүйлгээ",
+                                       actionTitle: "Бүгд", action: { onSelectTab(.transactions) })
+                RecentActivityCard(items: snapshot.recentActivity)
+            }
+            EditorialSectionHeader(index: helpIndex, title: "Тусламж")
             helpRow
         }
     }
@@ -136,6 +143,7 @@ struct HomeView: View {
 
         case .activeLoan(let loan):
             BalanceCardLink(loan: loan)
+            EditorialSectionHeader(index: 1, title: "Төлөлт")
             if let next = loan.nextInstallment {
                 BentoRow {
                     NextPaymentCard(installment: next)
@@ -151,7 +159,7 @@ struct HomeView: View {
             ExtraPaymentRow { soon("Нэмэлт төлөлт — Release 1.1.") }
 
         case .application(let application):
-            ApplicationStatusCard(application: application)
+            ApplicationStatusCard(application: application, isMasthead: true)
             if application.status == .approved {
                 AppButton(title: "Саналаа харах", systemImage: "doc.text.magnifyingglass") {
                     sheet = .offer(applicationReference: application.reference)
@@ -168,8 +176,8 @@ struct HomeView: View {
             }
 
         case .newCustomer(let eligibility):
-            AvailableLimitCard(eligibility: eligibility) { sheet = .application(nil) }
-            BrandPromoCard()
+            // The masthead carries the brand; a second green block (BrandPromoCard) would dilute it.
+            AvailableLimitCard(eligibility: eligibility, isMasthead: true) { sheet = .application(nil) }
         }
     }
 

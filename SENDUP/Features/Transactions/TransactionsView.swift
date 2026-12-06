@@ -13,6 +13,9 @@ struct TransactionsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppSpacing.cardGap) {
+                    if let month = viewModel.latestMonth {
+                        MonthSummaryMasthead(month: month)
+                    }
                     Picker("Гүйлгээний төрөл", selection: $viewModel.filter) {
                         ForEach(TransactionFilter.allCases) { Text($0.title).tag($0) }
                     }
@@ -31,7 +34,6 @@ struct TransactionsView: View {
             .task { await viewModel.load() }
             .navigationDestination(for: Transaction.self) { TransactionDetailView(transaction: $0) }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { DiscreetModeToggle() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showsStatement = true } label: { Image(systemName: "doc.text") }
                         .accessibilityLabel("Хуулга авах")
@@ -70,13 +72,10 @@ struct TransactionsView: View {
     }
 
     private func list(_ months: [TransactionMonth]) -> some View {
-        LazyVStack(alignment: .leading, spacing: AppSpacing.cardGap) {
+        // Editorial table: month openers on the page, rows separated by rules, no boxes.
+        LazyVStack(alignment: .leading, spacing: AppSpacing.xs) {
             ForEach(months) { month in
-                Text(month.title)
-                    .font(AppTypography.sectionTitle)
-                    .foregroundStyle(AppColors.textPrimary)
-                    .padding(.top, AppSpacing.sm)
-                    .accessibilityAddTraits(.isHeader)
+                MonthHeader(month: month)
                 VStack(spacing: 0) {
                     ForEach(month.transactions) { tx in
                         NavigationLink(value: tx) { TransactionRow(transaction: tx) }
@@ -86,7 +85,7 @@ struct TransactionsView: View {
                         }
                     }
                 }
-                .bentoCard()
+                .padding(.bottom, AppSpacing.md)
             }
         }
     }
@@ -110,7 +109,7 @@ struct TransactionRow: View {
                     .font(AppTypography.body.weight(.semibold))
                     .foregroundStyle(AppColors.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(RepaymentDateFormat.dateTime(transaction.date))
+                Text(TransactionGrouping.rowDate(transaction.date))
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textSecondary)
                     .monospacedDigit()
@@ -121,7 +120,7 @@ struct TransactionRow: View {
             }
             // Text column takes all remaining width; a Spacer here would split it 50/50 and wrap titles.
             .frame(maxWidth: .infinity, alignment: .leading)
-            AmountView(value: transaction.amount, font: AppTypography.body.weight(.semibold), signed: true)
+            AmountView(value: transaction.amount, font: AppTypography.body.weight(.heavy).italic(), signed: true)
                 .fixedSize()
             Image(systemName: "chevron.right")
                 .font(AppTypography.caption.weight(.semibold))
@@ -140,6 +139,62 @@ struct TransactionRow: View {
         let direction = transaction.amount < 0 ? "Зарлага" : "Орлого"
         return "\(transaction.title), \(direction) \(MoneyFormat.spoken(transaction.amount.magnitude, hidden: hideBalances)), "
             + "\(RepaymentDateFormat.dateTime(transaction.date)), \(transaction.status.badge.label)"
+    }
+}
+
+/// Masthead: what the customer paid in the latest month with activity — confirmed payments only.
+struct MonthSummaryMasthead: View {
+    let month: TransactionMonth
+    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 44
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            HStack {
+                Kicker(text: "\(month.month)-р сард төлсөн")
+                Spacer(minLength: AppSpacing.xs)
+                DiscreetModeToggle()
+                    .font(.system(size: AppIconSize.md, weight: .semibold))
+                    .foregroundStyle(AppColors.textOnPrimary)
+                    .frame(width: AppHitTarget.minimum, height: AppHitTarget.minimum)
+                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -AppSpacing.sm)
+                    .padding(.trailing, -AppSpacing.sm)
+            }
+            AmountView(value: month.confirmedPaidOut, font: MastheadFont.font(size: min(figureSize, 80)))
+                .tracking(-1.5)
+            HStack(spacing: AppSpacing.xs) {
+                Text("\(month.transactions.count) гүйлгээ")
+                if month.unsettledCount > 0 {
+                    Text("·").accessibilityHidden(true)
+                    Text("\(month.unsettledCount) боловсруулж байна")
+                        .foregroundStyle(AppColors.textOnPrimary)
+                }
+            }
+            .font(AppTypography.footnote.weight(.semibold))
+            .foregroundStyle(AppColors.textOnPrimaryMuted)
+        }
+        .mastheadCard()
+    }
+}
+
+/// "▬ 2026 / 12-р сар" — the year as a kicker, the month set large, with a rule above.
+private struct MonthHeader: View {
+    let month: TransactionMonth
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+            Kicker(text: "\(month.year)")
+            Text("\(month.month)-р сар")
+                .font(AppTypography.sectionTitle)
+                .foregroundStyle(AppColors.textPrimary)
+        }
+        .padding(.top, AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { Rectangle().fill(AppColors.hairline).frame(height: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(month.title)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

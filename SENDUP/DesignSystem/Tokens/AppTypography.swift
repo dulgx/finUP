@@ -4,8 +4,8 @@ import SwiftUI
 enum AppTypography {
     /// 34 pt · Heavy · Italic — hero amounts. Echoes the bold italic wordmark (Art Direction v1.0 §2).
     static let display      = Font.system(.largeTitle, weight: .heavy).italic()
-    /// 28 pt · Heavy · Italic — screen hero titles ("Сайн байна уу, Бат").
-    static let heroTitle    = Font.system(.title, weight: .heavy).italic()
+    /// 34 pt · Heavy · Italic — screen hero titles ("Сайн байна уу, Бат").
+    static let heroTitle    = Font.system(.largeTitle, weight: .heavy).italic()
     /// 28 pt · Bold
     static let pageTitle    = Font.system(.title, weight: .bold)
     /// 22 pt · Bold · Italic — section headings ("Идэвхтэй", month groups). Editorial voice below the hero.

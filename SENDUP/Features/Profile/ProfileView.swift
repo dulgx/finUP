@@ -103,7 +103,7 @@ struct ProfileView: View {
                         ProfileRowLabel(title: "Хувийн мэдээлэл", systemImage: "person.text.rectangle")
                     }
                 } header: {
-                    ProfileSectionHeader(text: "Миний мэдээлэл")
+                    ProfileSectionHeader(text: "Миний мэдээлэл", index: 1)
                 }
                 .listRowBackground(AppColors.surface)
             }
@@ -132,7 +132,7 @@ struct ProfileView: View {
                 }
             }
         } header: {
-            ProfileSectionHeader(text: "Аюулгүй байдал")
+            ProfileSectionHeader(text: "Аюулгүй байдал", index: 2)
         }
         .listRowBackground(AppColors.surface)
     }
@@ -199,7 +199,7 @@ struct ProfileView: View {
             ProfileRowLabel(title: "Хэл", systemImage: "globe", value: "Монгол")
                 .accessibilityHint("Одоогоор зөвхөн монгол хэл дэмжигдэнэ")
         } header: {
-            ProfileSectionHeader(text: "Тохиргоо")
+            ProfileSectionHeader(text: "Тохиргоо", index: 3)
         }
         .listRowBackground(AppColors.surface)
     }
@@ -218,7 +218,7 @@ struct ProfileView: View {
                 ProfileRowLabel(title: "Холбоо барих", systemImage: "phone")
             }
         } header: {
-            ProfileSectionHeader(text: "Тусламж")
+            ProfileSectionHeader(text: "Тусламж", index: 4)
         }
         .listRowBackground(AppColors.surface)
     }
@@ -234,7 +234,7 @@ struct ProfileView: View {
                     }
                 }
             } header: {
-                ProfileSectionHeader(text: "Хууль, эрх зүй")
+                ProfileSectionHeader(text: "Хууль, эрх зүй", index: 5)
             }
             .listRowBackground(AppColors.surface)
         }
@@ -286,31 +286,36 @@ struct ProfileView: View {
 
 struct ProfileHeader: View {
     let profile: CustomerProfile
+    @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 32
 
     var body: some View {
-        HStack(spacing: AppSpacing.md) {
-            // Same avatar treatment as the Home header: mint fill, navy heavy-italic initials.
-            Text(profile.initials)
-                .font(AppTypography.sectionTitle.weight(.heavy))
-                .foregroundStyle(AppColors.textOnPrimary)
-                .frame(width: 64, height: 64)
-                .background(AppColors.mint, in: Circle())
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            HStack(alignment: .top) {
+                Kicker(text: "Таны профайл")
+                Spacer(minLength: AppSpacing.sm)
+                // Inverted on the green masthead: navy disc, mint heavy-italic initials.
+                Text(profile.initials)
+                    .font(AppTypography.sectionTitle.weight(.heavy))
+                    .foregroundStyle(AppColors.mint)
+                    .frame(width: 56, height: 56)
+                    .background(AppColors.textOnPrimary, in: Circle())
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: AppSpacing.xxs) {
                 Text(profile.fullName)
-                    .font(AppTypography.sectionTitle)
-                    .foregroundStyle(AppColors.textPrimary)
+                    .font(MastheadFont.font(size: min(nameSize, 56)))
+                    .tracking(-0.8)
+                    .foregroundStyle(AppColors.textOnPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(PhoneMasking.masked(profile.phone))
                     .font(AppTypography.supporting)
-                    .foregroundStyle(AppColors.textSecondary)
+                    .foregroundStyle(AppColors.textOnPrimaryMuted)
                     .monospacedDigit()
                     .accessibilityLabel("Утас, сүүлийн хоёр орон \(String(profile.phone.suffix(2)))")
-                StatusBadge(status: profile.verification.badge)
-                    .padding(.top, AppSpacing.xxs)
             }
-            Spacer(minLength: 0)
+            StatusBadge(status: profile.verification.badge)
         }
-        .bentoCard(.featured)
+        .mastheadCard()
         .accessibilityElement(children: .combine)
     }
 }
@@ -337,10 +342,13 @@ struct ProfileRowLabel: View {
 
     var body: some View {
         HStack(spacing: AppSpacing.sm) {
+            // One icon system: outlined glyph, monochrome, on a soft green tile.
             Image(systemName: systemImage)
-                .font(.system(size: AppIconSize.md, weight: .regular))
+                .symbolRenderingMode(.monochrome)
+                .font(.system(size: AppIconSize.sm, weight: .semibold))
                 .foregroundStyle(AppColors.primaryText)
-                .frame(width: AppIconSize.xl)
+                .frame(width: 32, height: 32)
+                .background(AppColors.primarySoft, in: AppRadius.shape(AppRadius.sm))
                 .accessibilityHidden(true)
             Text(title)
                 .font(AppTypography.body)
@@ -348,8 +356,9 @@ struct ProfileRowLabel: View {
             Spacer(minLength: AppSpacing.xs)
             if let value {
                 Text(value)
-                    .font(AppTypography.body)
+                    .font(AppTypography.body.weight(.semibold))
                     .foregroundStyle(AppColors.textSecondary)
+                    .monospacedDigit()
             }
             if showsChevron {
                 Image(systemName: "chevron.right")
@@ -363,14 +372,34 @@ struct ProfileRowLabel: View {
     }
 }
 
+/// List section opener. With `index` it is the editorial "01  Аюулгүй байдал"; without, a quiet label
+/// (used on detail screens, where numbering would be noise).
 struct ProfileSectionHeader: View {
     let text: String
+    var index: Int?
 
     var body: some View {
-        Text(text)
-            .font(AppTypography.supporting.weight(.semibold))
-            .foregroundStyle(AppColors.textSecondary)
+        if let index {
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+                Text(String(format: "%02d", index))
+                    .font(AppTypography.footnote.weight(.heavy).monospacedDigit())
+                    .foregroundStyle(AppColors.primaryText)
+                    .accessibilityHidden(true)
+                Text(text)
+                    .font(AppTypography.cardTitle.weight(.heavy).italic())
+                    .foregroundStyle(AppColors.textPrimary)
+            }
+            .textCase(nil)
+            .padding(.top, AppSpacing.sm)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(text)
             .accessibilityAddTraits(.isHeader)
+        } else {
+            Text(text)
+                .font(AppTypography.supporting.weight(.semibold))
+                .foregroundStyle(AppColors.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 

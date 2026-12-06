@@ -59,6 +59,7 @@ extension View {
 struct BentoCardHeader: View {
     let title: String
     var systemImage: String?
+    @Environment(\.onBrandSurface) private var onBrand
 
     var body: some View {
         HStack(spacing: AppSpacing.xs) {
@@ -66,12 +67,16 @@ struct BentoCardHeader: View {
                 Image(systemName: systemImage)
                     .font(AppTypography.footnote.weight(.semibold))
                     .accessibilityHidden(true)
+            } else {
+                // Editorial kicker rule — the same mark as `Kicker`.
+                Capsule().fill(onBrand ? AppColors.textOnPrimary : AppColors.primaryFill)
+                    .frame(width: 14, height: 3).accessibilityHidden(true)
             }
             Text(title.uppercased())
-                .font(AppTypography.caption.weight(.semibold))
-                .tracking(0.4)
+                .font(AppTypography.caption.weight(.bold))
+                .tracking(1.2)
         }
-        .foregroundStyle(AppColors.textSecondary)
+        .foregroundStyle(AppColors.secondaryText(onBrand: onBrand))
         .accessibilityAddTraits(.isHeader)
     }
 }

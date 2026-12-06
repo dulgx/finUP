@@ -27,6 +27,12 @@ final class TransactionsViewModel {
         return TransactionGrouping.months(transactions, filter: filter, calendar: calendar)
     }
 
+    /// Masthead month across ALL transactions (ignores the filter); see `TransactionGrouping.summaryMonth`.
+    var latestMonth: TransactionMonth? {
+        guard case .loaded(let transactions) = phase else { return nil }
+        return TransactionGrouping.summaryMonth(TransactionGrouping.months(transactions, calendar: calendar))
+    }
+
     func load() async {
         if case .loaded = phase { return }
         phase = .loading

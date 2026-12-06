@@ -39,7 +39,10 @@ struct LoansView: View {
             }
             .background(AppColors.background)
             .navigationTitle("Зээл")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { DiscreetModeToggle() } }
+            .toolbar {
+                // The masthead carries its own eye; only offer one here when there is no masthead.
+                if !hasMasthead { ToolbarItem(placement: .topBarTrailing) { DiscreetModeToggle() } }
+            }
             .refreshable { await viewModel.refresh() }
             .task { await viewModel.load() }
             .navigationDestination(for: Loan.self) { LoanDetailView(loan: $0) }
@@ -52,24 +55,32 @@ struct LoansView: View {
         }
     }
 
+    private var hasMasthead: Bool {
+        guard case .loaded(let snapshot, _) = viewModel.phase else { return false }
+        return snapshot.loans.contains { $0.status != .closed }
+    }
+
     // MARK: Sections
 
     @ViewBuilder private func myLoans(_ snapshot: DashboardSnapshot) -> some View {
-        sectionTitle("Миний зээл")
+        let active = snapshot.loans.filter { $0.status != .closed }
+        let closed = snapshot.loans.filter { $0.status == .closed }
+        EditorialSectionHeader(index: 1, title: "Миний зээл")
+        // The first open loan is this screen's masthead; any others are standard cards.
+        if let lead = active.first {
+            BalanceCardLink(loan: lead)
+        }
         if let application = snapshot.application, application.isInProgress {
             ApplicationStatusCard(application: application, emphasis: .standard)
         }
-        let active = snapshot.loans.filter { $0.status != .closed }
-        let closed = snapshot.loans.filter { $0.status == .closed }
-        ForEach(active) { loan in
-            NavigationLink(value: loan) { OutstandingBalanceCard(loan: loan, emphasis: .standard) }
-                .buttonStyle(.plain)
+        ForEach(active.dropFirst()) { loan in
+            BalanceCardLink(loan: loan, emphasis: .standard)
         }
         ForEach(closed) { loan in
             NavigationLink(value: loan) { ClosedLoanRow(loan: loan) }
                 .buttonStyle(.plain)
         }
-        if snapshot.loans.isEmpty && !(snapshot.application?.isInProgress ?? false) {
+        if active.isEmpty && closed.isEmpty && !(snapshot.application?.isInProgress ?? false) {
             Text("Танд одоогоор идэвхтэй зээл байхгүй байна.")
                 .font(AppTypography.supporting)
                 .foregroundStyle(AppColors.textSecondary)
@@ -78,7 +89,7 @@ struct LoansView: View {
 
     @ViewBuilder private func products(_ snapshot: DashboardSnapshot, isOverdue: Bool) -> some View {
         if !snapshot.products.isEmpty {
-            sectionTitle("Зээлийн бүтээгдэхүүн")
+            EditorialSectionHeader(index: 2, title: "Бүтээгдэхүүн")
             if isOverdue {
                 // FR-123: no new-credit promotion while a payment is overdue.
                 InlineNotice(tone: .warning, systemImage: "exclamationmark.triangle.fill",
@@ -94,14 +105,6 @@ struct LoansView: View {
                 .foregroundStyle(AppColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(AppTypography.sectionTitle)
-            .foregroundStyle(AppColors.textPrimary)
-            .padding(.top, AppSpacing.sm)
-            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -165,7 +168,7 @@ struct ProductDetailCard: View {
     private func fact(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(value)
-                .financialFont(AppTypography.cardTitle.weight(.bold).italic())
+                .financialFont(AppTypography.metric.weight(.heavy))
                 .foregroundStyle(AppColors.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
