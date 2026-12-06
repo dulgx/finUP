@@ -685,6 +685,48 @@ Rules enforced in code and tests:
 - Servicing notification categories (payment reminders, application status, transactions) are shown as mandatory and cannot be turned off.
 - Profile load failure replaces only the identity sections; preferences, support, and sign-out stay usable.
 
+### 6.10 Implementation (Phase 04) — Loan application and verification
+
+| Piece | File |
+|---|---|
+| `ApplicationSetup`, `CustomerProfile`, `ConsentDocument` / `ConsentRecord`, `DocumentSide`, `IdentityVerificationResult`, `IncomeSource`, `ApplicationSubmission`, `ApplicationReceipt`, `ApplicationMilestone`, `ApplicationDetail` | `Domain/Models/Application.swift` |
+| `ApplicationRepository`, `Error.isConnectivityError` | `Domain/Repositories/ApplicationRepository.swift` |
+| `MockApplicationRepository` (actor, idempotent submit), `ApplicationMockScenario` | `Data/Mock/MockApplicationRepository.swift` |
+| `LoanCalculator`, `LoanEstimate`, `CalculatorRules`, `PercentFormat` (pure, unit-tested) | `Features/Application/LoanCalculator.swift` |
+| `ApplicationStep`, `ApplicationRoute`, `ApplicationDraft`, `ApplicationValidator`, `ApplicationSubmissionBuilder`, `ApplicationProgress` (pure, unit-tested) | `Features/Application/ApplicationDraft.swift` |
+| `LoanApplicationViewModel`, `ApplicationTrackingViewModel` | `Features/Application/LoanApplicationViewModel.swift` |
+| `LoanApplicationFlow` (entry point), `ApplicationStepScaffold`, `ApplicationStepIndicator` | `Features/Application/LoanApplicationFlow.swift` |
+| Product, calculator steps | `Features/Application/ProductAndCalculatorSteps.swift` |
+| Consent (`ConsentCard`), identity (`DocumentCaptureTile`), income steps | `Features/Application/VerificationSteps.swift` |
+| Review, `ApplicationReceiptView`, `ApplicationTrackingView` | `Features/Application/ReviewAndResultViews.swift` |
+| `BreakdownRow`, `SummaryRow`, `NoticeCard`, `EditableSectionHeader`, `EstimateDisclaimer` | `Features/Application/ApplicationComponents.swift` |
+| **Shared inputs (§6.2):** `AppTextField`, `InputFieldLayout`, `InputMessage`, `.inputChrome(_:)`, `InputFieldState` | `DesignSystem/Components/Inputs/AppTextField.swift` |
+| `AppAmountField`, `AmountInputFormatter` | `DesignSystem/Components/Inputs/AppAmountField.swift` |
+| `.toggleStyle(.appCheckbox)`, `AppRadioGroup`, `AppStepper` | `DesignSystem/Components/Inputs/SelectionControls.swift` |
+
+**Entry point:** `LoanApplicationFlow(repository: any ApplicationRepository, product: LoanProduct? = nil, onFinish: (ApplicationSummary?) -> Void)`, presented as a sheet or full-screen cover; it owns its `NavigationStack`. `onFinish` receives the submitted application's summary, or `nil` when the customer leaves without submitting. `ApplicationTrackingView(repository:applicationID:)` can also be pushed from any other stack.
+
+**Flow:** Product → Хэмжээ ба хугацаа → Зөвшөөрөл → Хувийн мэдээлэл (ID + document photos + verification) → Орлого → Хянах → Илгээгдлээ → Хүсэлтийн явц. With a preselected product the product step is skipped (5 steps). Every step shows `Алхам n / N` with a segmented bar and pins one primary `AppButton` at the bottom on a solid background.
+
+**Calculator method — equal principal** (matches the mock loan system schedule; a unit test checks they agree):
+- Monthly principal = `round(P ÷ n)`; the last installment absorbs the remainder, so principal parts always sum to `P`.
+- Monthly interest = `round(remaining × monthly nominal rate)`; rate shown as monthly and annual nominal (`× 12`), never as effective.
+- Fee = `round(P × fee%)`, once. Rounding: half up to whole ₮ on every line (`NSDecimalRound .plain`), all `Decimal`.
+- One calendar month per period; no day count, holidays, or partial first period — the backend offer is authoritative.
+- Every calculator output uses `AmountProvenance.estimated` (≈, secondary color, "Тооцоолсон дүн"), with the non-binding disclaimer and a "Тооцоолсон: HH:mm" timestamp.
+
+**Input components (§6.2):** label above, helper or error below; focused = `primaryFill` 1.5 pt border + 3 pt ring at 20%; error = `danger.text` border + icon in the field + icon and message below; disabled = `neutral.tint` fill, `textSecondary` text. Errors are announced as the field's accessibility hint. `AppAmountField` groups digits live (same format as `MoneyFormat`, `₮` as a suffix), updates its binding on every keystroke, and calls `onEditingEnded` so callers can clamp / snap without fighting the typing. Checkbox, radio, and stepper rows are ≥ 44 pt; the stepper is a VoiceOver adjustable element.
+
+Rules enforced in code and tests:
+- Validation errors are shown only after the customer tries to continue from a step; a blocked continue plays the error haptic.
+- Required consents are never preselected and each is recorded with kind, version, timestamp, and outcome; marketing is optional and separate (FR-033, FR-034, BR-014).
+- Identity: both ID sides must be captured; the backend verification result (not a client callback) unlocks the next step. Changing the register number or a photo clears the result (AC-02).
+- All entered data lives in one view model for the whole flow; back navigation and "Засах" on the review step never lose data.
+- Submit: one idempotency key per draft, reused on every retry; the button shows a loader and ignores taps while in flight; the mock backend returns the original application for a replayed key (FR-064, FR-194, AC-04).
+- After submission the stack is replaced by the receipt (reference, timestamp, status) and back navigation is hidden.
+- Offline: a connectivity error shows `OfflineBanner` and keeps the draft; setup failures show `ErrorStateView` with a reference and Retry.
+- DEBUG builds label the simulated document capture; no camera or liveness SDK is integrated yet.
+
 ### 6.4 Amount provenance — estimated vs confirmed
 
 Every amount shown before contract signing carries a provenance. The three kinds must never look the same.
