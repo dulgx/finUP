@@ -623,6 +623,53 @@ Rules enforced in code and tests:
 - Installment rows show principal / interest split and a labelled status badge (not color alone, FR-128).
 - DEBUG builds have a ladybug menu on Home to switch `MockScenario`; release builds never include it.
 
+### 6.12 Implementation (Phase 06)
+
+Repayment flow and transaction history.
+
+| Piece | File |
+|---|---|
+| `RepaymentPurpose`, `PaymentMethod`, `RepaymentOptions`, `SettlementQuote`, `PaymentNextAction`, `BankTransferDetails`, `PaymentRequest`, `PaymentIntent` | `Domain/Models/Payment.swift` |
+| `Transaction` | `Domain/Models/Transaction.swift` |
+| `PaymentRepository` (idempotency contract), `TransactionRepository` | `Domain/Repositories/` |
+| `MockPaymentRepository` (actor; `MockPaymentOutcome`), `MockTransactionRepository` (`MockTransactionScenario`) | `Data/Mock/` |
+| Pure logic: `RepaymentAmountValidator`, `RepaymentAmountResolver`, `PaymentPhase`, `PaymentRetryPolicy`, `PaymentAttemptKey`, `PaymentPollPolicy` | `Features/Repayment/RepaymentLogic.swift` |
+| `RepaymentFlowModel`; `RepaymentFlow` (entry), amount / method / review / status screens | `Features/Repayment/` |
+| Feature-local components: `DetailRow`, `CopyableValueRow`, `SelectableCard`, `InlineNotice`, private amount field | `Features/Repayment/RepaymentComponents.swift`, `RepaymentFlow.swift` |
+| `TransactionFilter`, `TransactionGrouping` (pure); `TransactionsViewModel`; `TransactionsView` (Гүйлгээ tab), `TransactionRow`, `TransactionDetailView`, `StatementRequestSheet` | `Features/Transactions/` |
+
+**Entry points:** `RepaymentFlow(loan:repository:onFinish:)` — sheet with its own `NavigationStack`; `onFinish` gets the last backend `PaymentStatus` (`nil` = nothing submitted). `TransactionsView(repository:)` — tab root with its own `NavigationStack`.
+
+**Flow:** Amount → Method → Review → Status.
+
+| Step | Content |
+|---|---|
+| Amount | Loan header (outstanding + `AsOfLabel`) · radio cards: overdue (first, when present) · next installment · custom amount (min/max helper, inline error after Continue) · full settlement (server quote with principal / interest / fees and "valid until"; expired quote → Refresh) · allocation note |
+| Method | Radio cards: bank app (QPay-style deep links) · bank transfer · saved card (disabled, "Удахгүй" badge) · fee line |
+| Review | Featured amount · loan, contract, recipient, method, fee · "counts as paid only after the loan system confirms" notice · primary "Баталгаажуулж төлөх" with lock icon |
+| Status | Hero (icon + `StatusBadge` + title + amount + message) · required action card · receipt / payment details with copyable reference · last-checked `AsOfLabel` |
+
+**Status screen mapping (`PaymentPhase`)** — only `.succeeded` uses success color, the check symbol effect, and the success haptic:
+
+| Backend | Phase | Screen |
+|---|---|---|
+| `created` / `pending` + next action | `requiresAction` | Bank list (open app) or transfer details (copy rows + reference warning) · "Төлбөрөө шалгах" |
+| `created` / `pending` / `processing` | `processing` | Spinner, "Боловсруулж байна", auto-poll · after `maxAttempts`: "Хариу удаж байна", **no retry**, "Дахин шалгах" |
+| `succeeded` | `succeeded` | Success tint, receipt, "Дуусгах" |
+| `failed` / `expired` | `failed` | Danger tint, backend message, "Дахин оролдох" (new attempt) |
+| `reversed` / `refunded` | `reversed` | Warning icon, backend message |
+| unknown value | `unresolved` | Neutral, "Дахин шалгах", reference for support |
+
+**Duplicate-payment rules** (FR-142, FR-143, AC-10):
+- The model generates one idempotency key per attempt (`PaymentAttemptKey`). A submit that fails without an answer keeps the key; "Дахин оролдох" resubmits it and the backend returns the existing intent. The review screen says the retry cannot double-charge.
+- Only a known `failed` / `expired` starts a new attempt with a new key, after going back through Review.
+- The confirm button uses `AppButton(isLoading:)`; back, cancel, and swipe-to-dismiss are disabled while submitting and once an intent exists.
+- Returning to the app from a bank app (`scenePhase == .active`) triggers a status check; the app never infers success from the bank app.
+
+**Transactions:** segmented filter (Бүгд · Төлөлт · Олголт · Шимтгэл; refunds sit under Төлөлт) · month sections `2026 оны 12-р сар` (built from components, newest first) · rows: kind icon, title, date-time, badge for any status other than `succeeded`, signed `AmountView` · skeleton loading in list shape · filter-specific empty state with "Бүгдийг харах" · error with reference · pull-to-refresh keeps data on failure. Detail: featured signed amount + badge, status explanation for non-final states, copyable reference, date, type, method, contract; **Share receipt** (`ShareLink`, plain text) only for `succeeded`. Statement (toolbar `doc.text`) is a placeholder sheet.
+
+**Copy to clipboard:** `CopyableValueRow` — 44 pt icon button, `doc.on.doc` → `checkmark` symbol replace, success haptic, VoiceOver announcement "… хуулагдлаа". Account numbers are copied without spaces.
+
 ### 6.4 Amount provenance — estimated vs confirmed
 
 Every amount shown before contract signing carries a provenance. The three kinds must never look the same.
