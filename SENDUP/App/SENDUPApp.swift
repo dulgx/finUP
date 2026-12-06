@@ -10,11 +10,11 @@ struct SENDUPApp: App {
         WindowGroup {
             #if DEBUG
             // Rebuild the tree when the debug scenario changes so every screen reloads.
-            RootTabView(repository: MockDashboardRepository(scenario: MockScenario(rawValue: scenario) ?? .activeLoan))
+            RootTabView(dependencies: .mock(scenario: MockScenario(rawValue: scenario) ?? .activeLoan))
                 .id(scenario)
             #else
             // Production repository arrives with the API layer; mock keeps Release builds compiling.
-            RootTabView(repository: MockDashboardRepository(scenario: .activeLoan))
+            RootTabView(dependencies: .mock())
             #endif
         }
     }

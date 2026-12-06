@@ -2,27 +2,42 @@ import SwiftUI
 
 /// Five primary destinations (design-system.md §7, FR §6). Native TabView → system Liquid Glass tab bar.
 struct RootTabView: View {
-    let repository: any DashboardRepository
+    enum TabID: Hashable { case home, loans, transactions, notifications, profile }
+
+    let dependencies: AppDependencies
+    @State private var selection: TabID = .home
+    @State private var unreadCount = 0
 
     var body: some View {
-        TabView {
-            Tab("Нүүр", systemImage: "house") {
-                HomeView(repository: repository)
+        TabView(selection: $selection) {
+            Tab("Нүүр", systemImage: "house", value: .home) {
+                HomeView(repository: dependencies.dashboard, supportRepository: dependencies.support)
             }
-            Tab("Зээл", systemImage: "banknote") {
-                LoansView(repository: repository)
+            Tab("Зээл", systemImage: "banknote", value: .loans) {
+                LoansView(repository: dependencies.dashboard)
             }
-            Tab("Гүйлгээ", systemImage: "list.bullet.rectangle") {
+            Tab("Гүйлгээ", systemImage: "list.bullet.rectangle", value: .transactions) {
                 PlaceholderTab(title: "Гүйлгээ", systemImage: "list.bullet.rectangle",
                                message: "Гүйлгээний түүх, баримт, хуулга энд харагдана.")
             }
-            Tab("Мэдэгдэл", systemImage: "bell") {
-                PlaceholderTab(title: "Мэдэгдэл", systemImage: "bell",
-                               message: "Төлөлтийн сануулга, хүсэлтийн төлөв энд ирнэ.")
+            Tab("Мэдэгдэл", systemImage: "bell", value: .notifications) {
+                NotificationsView(repository: dependencies.notifications,
+                                  onRoute: route,
+                                  onUnreadCountChange: { unreadCount = $0 })
             }
-            Tab("Профайл", systemImage: "person.crop.circle") {
-                ProfilePlaceholder()
+            .badge(unreadCount)
+            Tab("Профайл", systemImage: "person.crop.circle", value: .profile) {
+                ProfileView(repository: dependencies.profile, supportRepository: dependencies.support)
             }
+        }
+    }
+
+    /// Notification deep links land on the tab that owns the destination.
+    private func route(_ route: NotificationRoute) {
+        switch route {
+        case .loan, .repayment, .application: selection = .loans
+        case .transaction:                    selection = .transactions
+        case .supportRequest, .support:       selection = .profile
         }
     }
 }
@@ -112,29 +127,6 @@ private struct PlaceholderTab: View {
             }
             .background(AppColors.background)
             .navigationTitle(title)
-        }
-    }
-}
-
-private struct ProfilePlaceholder: View {
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Label("Хувийн мэдээлэл", systemImage: "person")
-                    Label("Аюулгүй байдал", systemImage: "lock")
-                    Label("Тусламж", systemImage: "questionmark.circle")
-                } footer: {
-                    Text("Профайлын хэсэг Phase 07-д хэрэгжинэ.")
-                }
-                .foregroundStyle(AppColors.textSecondary)
-                #if DEBUG
-                Section("Хөгжүүлэгч") {
-                    NavigationLink("Design system gallery") { GalleryRootView(embedded: true) }
-                }
-                #endif
-            }
-            .navigationTitle("Профайл")
         }
     }
 }

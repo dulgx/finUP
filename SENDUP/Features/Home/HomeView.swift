@@ -6,14 +6,18 @@ struct HomeView: View {
     @State private var viewModel: HomeViewModel
     @State private var notice: String?
     @State private var path = NavigationPath()
+    private let supportRepository: any SupportRepository
     var now: Date = .now
+
+    enum Destination: Hashable { case faq, contact }
 
     #if DEBUG
     @AppStorage(DebugSettings.mockScenarioKey) private var scenario = MockScenario.activeLoan.rawValue
     #endif
 
-    init(repository: any DashboardRepository) {
+    init(repository: any DashboardRepository, supportRepository: any SupportRepository = MockSupportRepository()) {
         _viewModel = State(initialValue: HomeViewModel(repository: repository))
+        self.supportRepository = supportRepository
     }
 
     var body: some View {
@@ -28,6 +32,12 @@ struct HomeView: View {
             .task { await viewModel.load() }
             .toolbar { toolbar }
             .navigationDestination(for: Loan.self) { LoanDetailView(loan: $0, now: now) }
+            .navigationDestination(for: Destination.self) { destination in
+                switch destination {
+                case .faq:     FAQView(repository: supportRepository)
+                case .contact: ContactView(repository: supportRepository)
+                }
+            }
             .alert("Удахгүй", isPresented: noticeBinding, presenting: notice) { _ in
                 Button("Ойлголоо", role: .cancel) {}
             } message: { Text($0) }
@@ -85,7 +95,7 @@ struct HomeView: View {
         case .overdue(let loan, let overdue):
             OverdueHeroCard(loan: loan, overdue: overdue,
                             onPay: { soon("Төлбөр — Phase 06-д хэрэгжинэ.") },
-                            onHelp: { soon("Тусламж — Phase 07-д хэрэгжинэ.") })
+                            onHelp: { path.append(Destination.contact) })
             NavigationLink(value: loan) { OutstandingBalanceCard(loan: loan, emphasis: .standard) }
                 .buttonStyle(.plain)
 
@@ -129,10 +139,10 @@ struct HomeView: View {
     private var helpRow: some View {
         BentoRow {
             ShortcutTile(title: "Түгээмэл асуулт", systemImage: "questionmark.circle") {
-                soon("FAQ — Phase 07-д хэрэгжинэ.")
+                path.append(Destination.faq)
             }
             ShortcutTile(title: "Холбоо барих", systemImage: "phone") {
-                soon("Холбоо барих — Phase 07-д хэрэгжинэ.")
+                path.append(Destination.contact)
             }
         }
     }
