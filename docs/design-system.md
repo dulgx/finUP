@@ -623,68 +623,6 @@ Rules enforced in code and tests:
 - Installment rows show principal / interest split and a labelled status badge (not color alone, FR-128).
 - DEBUG builds have a ladybug menu on Home to switch `MockScenario`; release builds never include it.
 
-### 6.11 Implementation (Phase 05) — Offer, contract, disbursement
-
-| Piece | File |
-|---|---|
-| `LoanOffer`, `OfferFee`, `MaterialTerm`, `OfferCostSummary`, `OfferMath`, `OfferAcceptance`, `LoanContract`, `ContractConsent`, `SigningChallenge`, `SignatureResult`, `SignedContract`, `BankAccount`, `DisbursementStatus`, `Disbursement` | `Domain/Models/Offer.swift` |
-| `OfferRepository`, `OfferFlowError` | `Domain/Repositories/OfferRepository.swift` |
-| `MockOfferRepository` (actor), `OfferMockScenario` | `Data/Mock/MockOfferRepository.swift` |
-| `OfferExpiry`, `OTPCode`, `ResendTimer`, `ContractSigningGate`, `DisbursementProgress`, status → badge/message (pure, unit-tested) | `Features/Offer/OfferLogic.swift` |
-| `OfferFlow` — public entry point, own `NavigationStack` | `Features/Offer/OfferFlow.swift` |
-| `OfferView`, `OfferExpiryBanner`, `OfferViewModel` | `Features/Offer/Offer/` |
-| `ContractView`, `ContractSignedView`, `SigningSheet` (+ private `OTPCodeField`), `ContractViewModel` | `Features/Offer/Contract/` |
-| `DisbursementView`, `DisbursementViewModel` | `Features/Offer/Disbursement/` |
-| Feature-local building blocks (`OfferAmountRow`, `OfferTermTile`, `ConsentCheckboxRow`, `OfferResultHeader`, `OfferNotice`, `OfferInfoRow`) | `Features/Offer/OfferComponents.swift` |
-
-```swift
-OfferFlow(repository: MockOfferRepository(), applicationReference: "SND-2026-004812") { disbursed in … }
-```
-
-Route: offer → contract → signed → disbursement (account → confirm → tracking → result). `onFinish(true)` only after a backend-confirmed `disbursed`.
-
-Rules enforced in code and tests:
-- Offer values are `confirmed` (§6.4): hero amount carries the Баталгаажсан badge; nothing on these screens is `estimated`.
-- Everything in §8 Financial disclosure is on the offer screen itself: amount, term, monthly nominal rate, effective annual rate (fees included), fees, installment, first payment date, total repayable, total cost, net amount received, full schedule (`InstallmentTimeline`), material terms.
-- `OfferCostSummary` is pure `Decimal`: total repayable = installments + fees added to repayment; net received = principal − upfront fees. If the schedule does not add up to the principal the offer cannot be accepted.
-- Acceptance sends the exact `version` shown (FR-098). Expired offers are blocked locally and by the backend (AC-05); a newer version shows "Санал шинэчлэгдсэн" and requires review again (FR-099).
-- Accept → alert restating amount and total; Decline → destructive confirmation dialog with warning haptic.
-- Expiry countdown ticks once per second with `TimelineView`; info tone, warning in the last hour, neutral when expired. VoiceOver reads minutes, not ticking seconds.
-- Contract: signing requires the end-of-document marker to scroll into view (or explicit "Гэрээг уншиж танилцсан") **and** every required consent. Marketing consent is in a separate card and never blocks signing (FR-102).
-- OTP: one real `TextField` (`.oneTimeCode`, number pad, paste) under six visual cells; digits sanitized; auto-submits on the 6th digit; resend unlocks from a date (`ResendTimer`), no running `Timer`. Wrong code → attempts left; 3 wrong → locked. Server failure → nothing is signed, retry requests a new code.
-- Disbursement: unverified accounts are listed but disabled; account numbers masked `•••• 4821`; confirmation alert states amount + bank + masked number. The idempotency key is reused for every retry of the same request and replaced only after a backend-confirmed failure (FR-113). A failed status refresh keeps the last known status with a stale notice — a network error is never shown as a failed disbursement, and only `disbursed` is shown as success (AC-07).
-- Success screens: `checkmark` symbol bounce (off with Reduce Motion) + success haptic. Signed contract share via `ShareLink`; PDF and receipt downloads are placeholders until the API exists.
-- DEBUG builds show the mock code (`123456`) on the signing sheet.
-
-### 6.13 Implementation (Phase 07)
-
-Profile, notifications, and support (FR §7.19–7.21).
-
-| Piece | File |
-|---|---|
-| `CustomerProfile`, `VerificationStatus`, `TrustedDevice`, `NotificationPreference(Kind)`, `LegalDocument`, `ProfileSnapshot`, `PhoneMasking` | `Domain/Models/Profile.swift` |
-| `AppNotification`, `NotificationCategory`, `NotificationRoute`, `NotificationGroup`, `NotificationInbox` (pure) | `Domain/Models/AppNotification.swift` |
-| `FAQItem`, `FAQSearch` (pure), `SupportContact`, `ComplaintDraft`, `ComplaintValidation` (pure), `SupportTicket` | `Domain/Models/Support.swift` |
-| `ProfileRepository`, `NotificationRepository`, `SupportRepository` | `Domain/Repositories/` |
-| `MockProfileRepository`, `MockNotificationRepository`, `MockSupportRepository`, `MockFeatureOutcome` (`loaded / empty / failure`) | `Data/Mock/` |
-| `ProfileView` (tab root), `ProfileViewModel`, `BiometricClient`, personal info, devices, notification preferences, legal document | `Features/Profile/` |
-| `NotificationsView` (tab root), `NotificationsViewModel`, `NotificationPermissionClient`, `NotificationRow` | `Features/Notifications/` |
-| `SupportView`, `FAQView`, `ContactView` (pushable, no own stack), `ComplaintFormView` (sheet), `SupportLoader<Value>` | `Features/Support/` |
-
-Entry points: `ProfileView(repository:supportRepository:onSignOut:)`, `NotificationsView(repository:onRoute:onUnreadCountChange:)`, `SupportView(repository:)`, `FAQView(repository:)`, `ContactView(repository:)`. The trailing closures are optional; `onRoute` emits a `NotificationRoute` and the shell owns navigation.
-
-Rules enforced in code and tests:
-- Phone numbers are always masked: `+976 99•• ••33`; unknown formats show at most the last two digits. VoiceOver reads only the last two digits.
-- Inbox groups: `Өнөөдөр` · `Өчигдөр` · `Өмнөх`, newest first, empty groups omitted. Unread = dot **and** semibold title **and** “Уншаагүй” for VoiceOver. Mark-all-read is optimistic and reverts on failure.
-- Notification amounts go through `MoneyFormat.amount(_:hidden:)`, so discreet mode covers them.
-- The push-permission card appears only for `notDetermined` (system prompt on tap) or `denied` (opens Settings). The app never requests permission on launch or in an initializer.
-- FAQ search is case- and diacritic-insensitive and folds `ө → о`, `ү → у`, `ё → е`, `й → и`, so Russian-layout typing still matches. Every query word must match; question matches rank first.
-- Complaint form: category, subject (3–80), description (20–1000, live counter, hard cap), attachment placeholder. Errors appear only after the first submit. One idempotency key per form session (FR-194); the reference number is shown on success with a copy action. Cancelling a non-empty draft asks for confirmation.
-- Device sign-out, account sign-out, and discarding a complaint draft are confirmed with a destructive `confirmationDialog`. The current device cannot be signed out from the list.
-- Biometric sign-in can only be turned on after a successful biometric check; without enrolled biometrics (or without `NSFaceIDUsageDescription`) the row explains why it is unavailable.
-- Servicing notification categories (payment reminders, application status, transactions) are shown as mandatory and cannot be turned off.
-- Profile load failure replaces only the identity sections; preferences, support, and sign-out stay usable.
-
 ### 6.10 Implementation (Phase 04) — Loan application and verification
 
 | Piece | File |
@@ -726,6 +664,39 @@ Rules enforced in code and tests:
 - After submission the stack is replaced by the receipt (reference, timestamp, status) and back navigation is hidden.
 - Offline: a connectivity error shows `OfflineBanner` and keeps the draft; setup failures show `ErrorStateView` with a reference and Retry.
 - DEBUG builds label the simulated document capture; no camera or liveness SDK is integrated yet.
+
+### 6.11 Implementation (Phase 05) — Offer, contract, disbursement
+
+| Piece | File |
+|---|---|
+| `LoanOffer`, `OfferFee`, `MaterialTerm`, `OfferCostSummary`, `OfferMath`, `OfferAcceptance`, `LoanContract`, `ContractConsent`, `SigningChallenge`, `SignatureResult`, `SignedContract`, `BankAccount`, `DisbursementStatus`, `Disbursement` | `Domain/Models/Offer.swift` |
+| `OfferRepository`, `OfferFlowError` | `Domain/Repositories/OfferRepository.swift` |
+| `MockOfferRepository` (actor), `OfferMockScenario` | `Data/Mock/MockOfferRepository.swift` |
+| `OfferExpiry`, `OTPCode`, `ResendTimer`, `ContractSigningGate`, `DisbursementProgress`, status → badge/message (pure, unit-tested) | `Features/Offer/OfferLogic.swift` |
+| `OfferFlow` — public entry point, own `NavigationStack` | `Features/Offer/OfferFlow.swift` |
+| `OfferView`, `OfferExpiryBanner`, `OfferViewModel` | `Features/Offer/Offer/` |
+| `ContractView`, `ContractSignedView`, `SigningSheet` (+ private `OTPCodeField`), `ContractViewModel` | `Features/Offer/Contract/` |
+| `DisbursementView`, `DisbursementViewModel` | `Features/Offer/Disbursement/` |
+| Feature-local building blocks (`OfferAmountRow`, `OfferTermTile`, `ConsentCheckboxRow`, `OfferResultHeader`, `OfferNotice`, `OfferInfoRow`) | `Features/Offer/OfferComponents.swift` |
+
+```swift
+OfferFlow(repository: MockOfferRepository(), applicationReference: "SND-2026-004812") { disbursed in … }
+```
+
+Route: offer → contract → signed → disbursement (account → confirm → tracking → result). `onFinish(true)` only after a backend-confirmed `disbursed`.
+
+Rules enforced in code and tests:
+- Offer values are `confirmed` (§6.4): hero amount carries the Баталгаажсан badge; nothing on these screens is `estimated`.
+- Everything in §8 Financial disclosure is on the offer screen itself: amount, term, monthly nominal rate, effective annual rate (fees included), fees, installment, first payment date, total repayable, total cost, net amount received, full schedule (`InstallmentTimeline`), material terms.
+- `OfferCostSummary` is pure `Decimal`: total repayable = installments + fees added to repayment; net received = principal − upfront fees. If the schedule does not add up to the principal the offer cannot be accepted.
+- Acceptance sends the exact `version` shown (FR-098). Expired offers are blocked locally and by the backend (AC-05); a newer version shows "Санал шинэчлэгдсэн" and requires review again (FR-099).
+- Accept → alert restating amount and total; Decline → destructive confirmation dialog with warning haptic.
+- Expiry countdown ticks once per second with `TimelineView`; info tone, warning in the last hour, neutral when expired. VoiceOver reads minutes, not ticking seconds.
+- Contract: signing requires the end-of-document marker to scroll into view (or explicit "Гэрээг уншиж танилцсан") **and** every required consent. Marketing consent is in a separate card and never blocks signing (FR-102).
+- OTP: one real `TextField` (`.oneTimeCode`, number pad, paste) under six visual cells; digits sanitized; auto-submits on the 6th digit; resend unlocks from a date (`ResendTimer`), no running `Timer`. Wrong code → attempts left; 3 wrong → locked. Server failure → nothing is signed, retry requests a new code.
+- Disbursement: unverified accounts are listed but disabled; account numbers masked `•••• 4821`; confirmation alert states amount + bank + masked number. The idempotency key is reused for every retry of the same request and replaced only after a backend-confirmed failure (FR-113). A failed status refresh keeps the last known status with a stale notice — a network error is never shown as a failed disbursement, and only `disbursed` is shown as success (AC-07).
+- Success screens: `checkmark` symbol bounce (off with Reduce Motion) + success haptic. Signed contract share via `ShareLink`; PDF and receipt downloads are placeholders until the API exists.
+- DEBUG builds show the mock code (`123456`) on the signing sheet.
 
 ### 6.12 Implementation (Phase 06)
 
@@ -773,6 +744,35 @@ Repayment flow and transaction history.
 **Transactions:** segmented filter (Бүгд · Төлөлт · Олголт · Шимтгэл; refunds sit under Төлөлт) · month sections `2026 оны 12-р сар` (built from components, newest first) · rows: kind icon, title, date-time, badge for any status other than `succeeded`, signed `AmountView` · skeleton loading in list shape · filter-specific empty state with "Бүгдийг харах" · error with reference · pull-to-refresh keeps data on failure. Detail: featured signed amount + badge, status explanation for non-final states, copyable reference, date, type, method, contract; **Share receipt** (`ShareLink`, plain text) only for `succeeded`. Statement (toolbar `doc.text`) is a placeholder sheet.
 
 **Copy to clipboard:** `CopyableValueRow` — 44 pt icon button, `doc.on.doc` → `checkmark` symbol replace, success haptic, VoiceOver announcement "… хуулагдлаа". Account numbers are copied without spaces.
+
+### 6.13 Implementation (Phase 07)
+
+Profile, notifications, and support (FR §7.19–7.21).
+
+| Piece | File |
+|---|---|
+| `CustomerProfile`, `VerificationStatus`, `TrustedDevice`, `NotificationPreference(Kind)`, `LegalDocument`, `ProfileSnapshot`, `PhoneMasking` | `Domain/Models/Profile.swift` |
+| `AppNotification`, `NotificationCategory`, `NotificationRoute`, `NotificationGroup`, `NotificationInbox` (pure) | `Domain/Models/AppNotification.swift` |
+| `FAQItem`, `FAQSearch` (pure), `SupportContact`, `ComplaintDraft`, `ComplaintValidation` (pure), `SupportTicket` | `Domain/Models/Support.swift` |
+| `ProfileRepository`, `NotificationRepository`, `SupportRepository` | `Domain/Repositories/` |
+| `MockProfileRepository`, `MockNotificationRepository`, `MockSupportRepository`, `MockFeatureOutcome` (`loaded / empty / failure`) | `Data/Mock/` |
+| `ProfileView` (tab root), `ProfileViewModel`, `BiometricClient`, personal info, devices, notification preferences, legal document | `Features/Profile/` |
+| `NotificationsView` (tab root), `NotificationsViewModel`, `NotificationPermissionClient`, `NotificationRow` | `Features/Notifications/` |
+| `SupportView`, `FAQView`, `ContactView` (pushable, no own stack), `ComplaintFormView` (sheet), `SupportLoader<Value>` | `Features/Support/` |
+
+Entry points: `ProfileView(repository:supportRepository:onSignOut:)`, `NotificationsView(repository:onRoute:onUnreadCountChange:)`, `SupportView(repository:)`, `FAQView(repository:)`, `ContactView(repository:)`. The trailing closures are optional; `onRoute` emits a `NotificationRoute` and the shell owns navigation.
+
+Rules enforced in code and tests:
+- Phone numbers are always masked: `+976 99•• ••33`; unknown formats show at most the last two digits. VoiceOver reads only the last two digits.
+- Inbox groups: `Өнөөдөр` · `Өчигдөр` · `Өмнөх`, newest first, empty groups omitted. Unread = dot **and** semibold title **and** “Уншаагүй” for VoiceOver. Mark-all-read is optimistic and reverts on failure.
+- Notification amounts go through `MoneyFormat.amount(_:hidden:)`, so discreet mode covers them.
+- The push-permission card appears only for `notDetermined` (system prompt on tap) or `denied` (opens Settings). The app never requests permission on launch or in an initializer.
+- FAQ search is case- and diacritic-insensitive and folds `ө → о`, `ү → у`, `ё → е`, `й → и`, so Russian-layout typing still matches. Every query word must match; question matches rank first.
+- Complaint form: category, subject (3–80), description (20–1000, live counter, hard cap), attachment placeholder. Errors appear only after the first submit. One idempotency key per form session (FR-194); the reference number is shown on success with a copy action. Cancelling a non-empty draft asks for confirmation.
+- Device sign-out, account sign-out, and discarding a complaint draft are confirmed with a destructive `confirmationDialog`. The current device cannot be signed out from the list.
+- Biometric sign-in can only be turned on after a successful biometric check; without enrolled biometrics (or without `NSFaceIDUsageDescription`) the row explains why it is unavailable.
+- Servicing notification categories (payment reminders, application status, transactions) are shown as mandatory and cannot be turned off.
+- Profile load failure replaces only the identity sections; preferences, support, and sign-out stay usable.
 
 ### 6.4 Amount provenance — estimated vs confirmed
 
