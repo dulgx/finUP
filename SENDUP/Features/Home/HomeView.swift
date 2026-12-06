@@ -6,14 +6,34 @@ struct HomeView: View {
     @State private var viewModel: HomeViewModel
     @State private var notice: String?
     @State private var path = NavigationPath()
+    @State private var sheet: Sheet?
+    private let dependencies: AppDependencies
     var now: Date = .now
+
+    enum Destination: Hashable { case faq, contact }
+
+    /// Full flows presented over Home. Each owns its NavigationStack.
+    enum Sheet: Identifiable {
+        case application(LoanProduct?)
+        case repayment(Loan)
+        case offer(applicationReference: String)
+
+        var id: String {
+            switch self {
+            case .application(let product): "application-\(product?.id ?? "any")"
+            case .repayment(let loan):      "repayment-\(loan.id)"
+            case .offer(let reference):     "offer-\(reference)"
+            }
+        }
+    }
 
     #if DEBUG
     @AppStorage(DebugSettings.mockScenarioKey) private var scenario = MockScenario.activeLoan.rawValue
     #endif
 
-    init(repository: any DashboardRepository) {
-        _viewModel = State(initialValue: HomeViewModel(repository: repository))
+    init(dependencies: AppDependencies) {
+        _viewModel = State(initialValue: HomeViewModel(repository: dependencies.dashboard))
+        self.dependencies = dependencies
     }
 
     var body: some View {
@@ -28,6 +48,15 @@ struct HomeView: View {
             .task { await viewModel.load() }
             .toolbar { toolbar }
             .navigationDestination(for: Loan.self) { LoanDetailView(loan: $0, now: now) }
+            .navigationDestination(for: Destination.self) { destination in
+                switch destination {
+                case .faq:     FAQView(repository: dependencies.support)
+                case .contact: ContactView(repository: dependencies.support)
+                }
+            }
+            .fullScreenCover(item: $sheet) { sheet in
+                flow(for: sheet)
+            }
             .alert("Удахгүй", isPresented: noticeBinding, presenting: notice) { _ in
                 Button("Ойлголоо", role: .cancel) {}
             } message: { Text($0) }
@@ -73,7 +102,7 @@ struct HomeView: View {
                 RecentActivityCard(items: snapshot.recentActivity)
             }
             if layout.showsProducts {
-                ProductsCard(products: snapshot.products) { soon("\($0.name) — Phase 04-д хэрэгжинэ.") }
+                ProductsCard(products: snapshot.products) { sheet = .application($0) }
             }
             helpRow
         }
@@ -84,8 +113,8 @@ struct HomeView: View {
         switch hero {
         case .overdue(let loan, let overdue):
             OverdueHeroCard(loan: loan, overdue: overdue,
-                            onPay: { soon("Төлбөр — Phase 06-д хэрэгжинэ.") },
-                            onHelp: { soon("Тусламж — Phase 07-д хэрэгжинэ.") })
+                            onPay: { sheet = .repayment(loan) },
+                            onHelp: { path.append(Destination.contact) })
             NavigationLink(value: loan) { OutstandingBalanceCard(loan: loan, emphasis: .standard) }
                 .buttonStyle(.plain)
 
@@ -101,7 +130,7 @@ struct HomeView: View {
             RepaymentProgressCard(loan: loan)
             BentoRow {
                 AppButton(title: "Төлөлт хийх", systemImage: "arrow.left.arrow.right") {
-                    soon("Төлбөр — Phase 06-д хэрэгжинэ.")
+                    sheet = .repayment(loan)
                 }
                 AppButton(title: "Нэмэлт төлөлт", variant: .secondary) {
                     soon("Нэмэлт төлөлт — Release 1.1.")
@@ -110,6 +139,11 @@ struct HomeView: View {
 
         case .application(let application):
             ApplicationStatusCard(application: application)
+            if application.status == .approved {
+                AppButton(title: "Саналаа харах", systemImage: "doc.text.magnifyingglass") {
+                    sheet = .offer(applicationReference: application.reference)
+                }
+            }
 
         case .completed(let loan):
             CompletedLoanCard(loan: loan,
@@ -117,11 +151,11 @@ struct HomeView: View {
                               onHistory: { path.append(loan) })
             // New loan is secondary to the closure record (§20D).
             if let eligibility = snapshot.eligibility {
-                AvailableLimitCard(eligibility: eligibility) { soon("Зээлийн хүсэлт — Phase 04-д хэрэгжинэ.") }
+                AvailableLimitCard(eligibility: eligibility) { sheet = .application(nil) }
             }
 
         case .newCustomer(let eligibility):
-            AvailableLimitCard(eligibility: eligibility) { soon("Зээлийн хүсэлт — Phase 04-д хэрэгжинэ.") }
+            AvailableLimitCard(eligibility: eligibility) { sheet = .application(nil) }
             BrandPromoCard()
         }
     }
@@ -129,10 +163,10 @@ struct HomeView: View {
     private var helpRow: some View {
         BentoRow {
             ShortcutTile(title: "Түгээмэл асуулт", systemImage: "questionmark.circle") {
-                soon("FAQ — Phase 07-д хэрэгжинэ.")
+                path.append(Destination.faq)
             }
             ShortcutTile(title: "Холбоо барих", systemImage: "phone") {
-                soon("Холбоо барих — Phase 07-д хэрэгжинэ.")
+                path.append(Destination.contact)
             }
         }
     }
@@ -162,6 +196,27 @@ struct HomeView: View {
     }
 
     private func soon(_ message: String) { notice = message }
+
+    @ViewBuilder private func flow(for sheet: Sheet) -> some View {
+        switch sheet {
+        case .application(let product):
+            LoanApplicationFlow(repository: dependencies.application, product: product) { _ in
+                self.sheet = nil
+                Task { await viewModel.refresh() }
+            }
+        case .repayment(let loan):
+            // Refresh in every case: only the backend decides whether the loan changed (FR-141).
+            RepaymentFlow(loan: loan, repository: dependencies.payment) { _ in
+                self.sheet = nil
+                Task { await viewModel.refresh() }
+            }
+        case .offer(let reference):
+            OfferFlow(repository: dependencies.offer, applicationReference: reference) { _ in
+                self.sheet = nil
+                Task { await viewModel.refresh() }
+            }
+        }
+    }
 }
 
 #if DEBUG
@@ -170,9 +225,9 @@ enum DebugSettings {
 }
 #endif
 
-#Preview("Active") { HomeView(repository: MockDashboardRepository(scenario: .activeLoan, latency: .zero)) }
-#Preview("Overdue") { HomeView(repository: MockDashboardRepository(scenario: .overdue, latency: .zero)) }
-#Preview("New") { HomeView(repository: MockDashboardRepository(scenario: .newCustomer, latency: .zero)) }
+#Preview("Active") { HomeView(dependencies: .mock(scenario: .activeLoan)) }
+#Preview("Overdue") { HomeView(dependencies: .mock(scenario: .overdue)) }
+#Preview("New") { HomeView(dependencies: .mock(scenario: .newCustomer)) }
 #Preview("Dark") {
-    HomeView(repository: MockDashboardRepository(scenario: .activeLoan, latency: .zero)).preferredColorScheme(.dark)
+    HomeView(dependencies: .mock(scenario: .activeLoan)).preferredColorScheme(.dark)
 }
