@@ -113,7 +113,7 @@ final class LoanApplicationViewModel {
     }
 
     /// Prefill from account data without overwriting what the customer already typed (FR-060).
-    private func prefill(from profile: CustomerProfile) {
+    private func prefill(from profile: ApplicantPrefill) {
         if draft.lastName.isEmpty { draft.lastName = profile.lastName }
         if draft.firstName.isEmpty { draft.firstName = profile.firstName }
         if draft.registerNumber.isEmpty { draft.registerNumber = profile.registerNumber }

@@ -144,7 +144,7 @@ actor MockApplicationRepository: ApplicationRepository {
 
     // MARK: Fixtures
 
-    static let profile = CustomerProfile(lastName: "Дорж", firstName: "Бат", registerNumber: "", phone: "99112233")
+    static let profile = ApplicantPrefill(lastName: "Дорж", firstName: "Бат", registerNumber: "", phone: "99112233")
 
     static let consents: [ConsentDocument] = [
         ConsentDocument(

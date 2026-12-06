@@ -11,12 +11,12 @@ struct ApplicationSetup: Hashable, Sendable {
     /// Products the backend makes available to this customer (FR-041).
     let products: [LoanProduct]
     /// Data already on the customer's account, used to prefill (FR-060).
-    let profile: CustomerProfile
+    let profile: ApplicantPrefill
     /// Consent texts in their current versions (FR-032, FR-033, FR-037).
     let consents: [ConsentDocument]
 }
 
-struct CustomerProfile: Hashable, Sendable {
+struct ApplicantPrefill: Hashable, Sendable {
     let lastName: String
     let firstName: String
     /// Mongolian civil register number, e.g. "УБ90010112". Empty until the customer provides it.

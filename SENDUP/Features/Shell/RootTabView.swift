@@ -11,14 +11,13 @@ struct RootTabView: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab("Нүүр", systemImage: "house", value: .home) {
-                HomeView(repository: dependencies.dashboard, supportRepository: dependencies.support)
+                HomeView(dependencies: dependencies)
             }
             Tab("Зээл", systemImage: "banknote", value: .loans) {
                 LoansView(repository: dependencies.dashboard)
             }
             Tab("Гүйлгээ", systemImage: "list.bullet.rectangle", value: .transactions) {
-                PlaceholderTab(title: "Гүйлгээ", systemImage: "list.bullet.rectangle",
-                               message: "Гүйлгээний түүх, баримт, хуулга энд харагдана.")
+                TransactionsView(repository: dependencies.transactions)
             }
             Tab("Мэдэгдэл", systemImage: "bell", value: .notifications) {
                 NotificationsView(repository: dependencies.notifications,

@@ -12,15 +12,7 @@ import Foundation
 // Everything is `Decimal`. This is an ESTIMATE (`AmountProvenance.estimated`); the backend's offer
 // is the only authoritative figure (FR-050, FR-053, BR-006).
 
-enum RepaymentMethod: String, Hashable, Sendable {
-    case equalPrincipal = "equal_principal"
-
-    var title: String {
-        switch self {
-        case .equalPrincipal: "Үндсэн төлбөр тэнцүү"
-        }
-    }
-}
+// `RepaymentMethod` lives in Domain/Models/Offer.swift (shared with the offer screen).
 
 /// Amount / term rules the calculator enforces for one product (FR-048, FR-049).
 struct CalculatorRules: Hashable, Sendable {

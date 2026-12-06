@@ -39,6 +39,9 @@ enum RepaymentMethod: String, Hashable, Sendable {
         case .equalPrincipal: "Үндсэн зээл тэнцүү"
         }
     }
+
+    /// Same wording, used by the application calculator.
+    var title: String { label }
 }
 
 /// The final approved offer (FR-091 … FR-098). Immutable: a changed offer arrives as a new `version`.
