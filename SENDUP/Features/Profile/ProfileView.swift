@@ -289,11 +289,12 @@ struct ProfileHeader: View {
 
     var body: some View {
         HStack(spacing: AppSpacing.md) {
+            // Same avatar treatment as the Home header: mint fill, navy heavy-italic initials.
             Text(profile.initials)
-                .font(AppTypography.sectionTitle)
-                .foregroundStyle(AppColors.primaryText)
+                .font(AppTypography.sectionTitle.weight(.heavy))
+                .foregroundStyle(AppColors.textOnPrimary)
                 .frame(width: 64, height: 64)
-                .background(AppColors.primarySoft, in: Circle())
+                .background(AppColors.mint, in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: AppSpacing.xxs) {
                 Text(profile.fullName)

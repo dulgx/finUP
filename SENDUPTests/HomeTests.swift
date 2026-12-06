@@ -122,3 +122,46 @@ struct HomeViewModelTests {
         guard case .loaded = vm.phase else { Issue.record("refresh failure wiped loaded data"); return }
     }
 }
+
+@Suite("Home refinements — progress figures, activity dates, overdue flag")
+struct HomeRefinementTests {
+    private let now = Date(timeIntervalSince1970: 1_796_500_000)
+
+    private func activeLoan() throws -> Loan {
+        let snapshot = try MockDashboardRepository(scenario: .activeLoan, now: now).snapshot()
+        return try #require(snapshot.loans.first)
+    }
+
+    @Test("Paid + remaining installments always equal the schedule length")
+    func installmentCountsAddUp() throws {
+        let loan = try activeLoan()
+        #expect(loan.paidInstallments + loan.remainingInstallments == loan.schedule.count)
+        #expect(loan.paidInstallments == 4)
+        #expect(loan.remainingInstallments == 8)
+    }
+
+    @Test("Paid principal share is rounded half-up to one decimal")
+    func paidPrincipalPercent() throws {
+        let loan = try activeLoan()
+        // 3,333,332 / 10,000,000 = 33.33332 % → 33.3
+        #expect(loan.paidPrincipalPercent == Decimal(string: "33.3"))
+        #expect(PercentFormat.text(loan.paidPrincipalPercent) == "33.3%")
+    }
+
+    @Test("Activity dates are numeric yyyy.MM.dd regardless of locale")
+    func numericActivityDate() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Ulaanbaatar")!
+        let date = calendar.date(from: DateComponents(year: 2026, month: 11, day: 7, hour: 9))!
+        #expect(ActivityDateFormat.numeric(date, calendar: calendar) == "2026.11.07")
+    }
+
+    @Test("Only the overdue scenario reports isOverdue (gates product CTAs in the Зээл tab)")
+    func overdueFlag() throws {
+        // `.failure` throws instead of producing a snapshot.
+        for scenario in MockScenario.allCases where scenario != .failure {
+            let layout = HomeLayout.make(from: try MockDashboardRepository(scenario: scenario, now: now).snapshot())
+            #expect(layout.isOverdue == (scenario == .overdue), "\(scenario)")
+        }
+    }
+}

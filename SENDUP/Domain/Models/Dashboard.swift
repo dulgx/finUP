@@ -53,6 +53,17 @@ struct Loan: Identifiable, Hashable, Sendable {
     }
 
     var paidInstallments: Int { schedule.filter { $0.status == .paid }.count }
+
+    /// Installments not yet paid, counted from the schedule so it always matches `paidInstallments`.
+    var remainingInstallments: Int { max(schedule.count - paidInstallments, 0) }
+
+    /// Share of principal repaid, in percent, half-up to one decimal ("33.3"). Clamped to 0…100.
+    var paidPrincipalPercent: Decimal {
+        guard principal > 0 else { return 0 }
+        var value = min(max(paidPrincipal / principal * 100, 0), 100), result = Decimal()
+        NSDecimalRound(&result, &value, 1, .plain)
+        return result
+    }
 }
 
 struct ApplicationSummary: Identifiable, Hashable, Sendable {
@@ -82,6 +93,9 @@ struct LoanProduct: Identifiable, Hashable, Sendable {
     let maxAmount: Decimal
     let maxTermMonths: Int
     let monthlyRateFromPercent: Decimal
+    /// Eligibility criteria shown before applying (FR-041). Customer-facing wording.
+    /// TODO(Product): must come from the backend product configuration; mock copy until then.
+    var requirements: [String] = []
 }
 
 struct ActivityItem: Identifiable, Hashable, Sendable {

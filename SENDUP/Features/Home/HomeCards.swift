@@ -6,10 +6,12 @@ import SwiftUI
 
 struct HomeHeader: View {
     let firstName: String
+    var onAvatar: () -> Void = {}
 
     var body: some View {
         HStack(alignment: .center, spacing: AppSpacing.md) {
-            VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+            // Greeting + name read as one line of copy.
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Сайн байна уу,")
                     .font(AppTypography.supporting)
                     .foregroundStyle(AppColors.textSecondary)
@@ -17,15 +19,18 @@ struct HomeHeader: View {
                     .font(AppTypography.heroTitle)
                     .foregroundStyle(AppColors.textPrimary)
             }
-            Spacer()
-            Text(String(firstName.prefix(1)))
-                .font(AppTypography.cardTitle)
-                .foregroundStyle(AppColors.textOnPrimary)
-                .frame(width: AppHitTarget.minimum, height: AppHitTarget.minimum)
-                .background(AppColors.mint, in: Circle())
-                .accessibilityLabel("Профайл")
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: AppSpacing.md)
+            Button(action: onAvatar) {
+                Text(String(firstName.prefix(1)))
+                    .font(AppTypography.cardTitle.weight(.heavy).italic())
+                    .foregroundStyle(AppColors.textOnPrimary)
+                    .frame(width: AppHitTarget.minimum, height: AppHitTarget.minimum)
+                    .background(AppColors.mint, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Профайл")
         }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -34,16 +39,20 @@ struct HomeHeader: View {
 struct OutstandingBalanceCard: View {
     let loan: Loan
     var emphasis: CardEmphasis = .featured
+    /// Leaves room in the header for the eye that `BalanceCardLink` lays over the card.
+    var reservesDiscreetToggle = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            HStack {
-                BentoCardHeader(title: "Үлдэгдэл", systemImage: "banknote")
-                Spacer()
-                StatusBadge(loan.status)
+            HStack(alignment: .center) {
+                BentoCardHeader(title: "Зээлийн үлдэгдэл")
+                Spacer(minLength: AppSpacing.xs)
+                if reservesDiscreetToggle { Color.clear.frame(width: AppHitTarget.minimum, height: 1) }
             }
             AmountView(value: loan.outstanding,
                        font: emphasis == .featured ? AppTypography.display : AppTypography.metric)
+            LoanStatusLine(status: loan.status)
+            Divider().overlay(AppColors.hairline)
             HStack {
                 AsOfLabel(date: loan.asOf)
                 Spacer()
@@ -57,6 +66,56 @@ struct OutstandingBalanceCard: View {
         }
         .bentoCard(emphasis)
         .contentShape(Rectangle())
+    }
+}
+
+/// Balance card that opens the loan, with the discreet-mode eye on the figure it hides.
+/// The eye is an overlay sibling, not inside the link: a Button nested in a NavigationLink's
+/// label never receives the tap.
+struct BalanceCardLink: View {
+    let loan: Loan
+    var emphasis: CardEmphasis = .featured
+
+    private var inset: CGFloat { emphasis == .featured ? AppSpacing.featuredPadding : AppSpacing.cardPadding }
+
+    var body: some View {
+        NavigationLink(value: loan) {
+            OutstandingBalanceCard(loan: loan, emphasis: emphasis, reservesDiscreetToggle: true)
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            DiscreetModeToggle()
+                .font(.system(size: AppIconSize.md, weight: .semibold))
+                .foregroundStyle(AppColors.textSecondary)
+                .frame(width: AppHitTarget.minimum, height: AppHitTarget.minimum)
+                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                // Centre the 44pt target on the header line.
+                .padding(.top, inset - 14)
+                .padding(.trailing, inset - 12)
+        }
+    }
+}
+
+/// Quiet status for the normal state (dot + label); anything that needs attention keeps the full badge.
+struct LoanStatusLine: View {
+    let status: LoanStatus
+
+    var body: some View {
+        if status == .active {
+            let badge = status.badge
+            HStack(spacing: AppSpacing.xs) {
+                Circle().fill(badge.tone.colors.fill).frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                Text(badge.label)
+                    .font(AppTypography.footnote.weight(.semibold))
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Төлөв: \(badge.label)")
+        } else {
+            StatusBadge(status)
+        }
     }
 }
 
@@ -103,13 +162,7 @@ struct RepaymentProgressCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            HStack {
-                BentoCardHeader(title: "Төлөлтийн явц")
-                Spacer()
-                Text("\(loan.paidInstallments) / \(loan.termMonths)")
-                    .financialFont(AppTypography.supporting.weight(.semibold))
-                    .foregroundStyle(AppColors.textPrimary)
-            }
+            BentoCardHeader(title: "Төлөлтийн явц")
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(AppColors.primarySoft)
@@ -119,6 +172,11 @@ struct RepaymentProgressCard: View {
             }
             .frame(height: 10)
             .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: AppSpacing.sm) {
+                stat(value: "\(loan.paidInstallments)", label: "төлөлт хийсэн")
+                stat(value: "\(loan.remainingInstallments)", label: "төлөлт үлдсэн")
+                stat(value: PercentFormat.text(loan.paidPrincipalPercent), label: "үндсэн зээл төлөгдсөн")
+            }
             HStack {
                 Text("Төлсөн үндсэн зээл")
                 Spacer()
@@ -130,12 +188,26 @@ struct RepaymentProgressCard: View {
         }
         .bentoCard()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Төлөлтийн явц: \(loan.termMonths)-аас \(loan.paidInstallments) төлөлт хийсэн. "
-                            + "Төлсөн үндсэн зээл \(MoneyFormat.spoken(loan.paidPrincipal, hidden: hideBalances)).")
+        .accessibilityLabel("Төлөлтийн явц: \(loan.paidInstallments) төлөлт хийсэн, \(loan.remainingInstallments) үлдсэн. "
+                            + "Үндсэн зээлийн \(PercentFormat.text(loan.paidPrincipalPercent)) буюу "
+                            + "\(MoneyFormat.spoken(loan.paidPrincipal, hidden: hideBalances)) төлөгдсөн.")
         .onAppear {
             // Restrained, once (§10). Reduce Motion: no animation.
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6)) { shown = true }
         }
+    }
+
+    private func stat(value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value)
+                .financialFont(AppTypography.metric)
+                .foregroundStyle(AppColors.textPrimary)
+            Text(label)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -380,29 +452,105 @@ struct CompletedLoanCard: View {
 
 struct RecentActivityCard: View {
     let items: [ActivityItem]
+    var onSeeAll: (() -> Void)?
+    @AppStorage(AppStorageKey.hideBalances) private var hideBalances = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             BentoCardHeader(title: "Сүүлийн гүйлгээ")
             ForEach(items) { item in
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: AppSpacing.xxs) {
-                        Text(item.title).font(AppTypography.body).foregroundStyle(AppColors.textPrimary)
-                        Text(DueCountdown.dateText(item.date))
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.textSecondary)
+                row(item)
+                Divider().overlay(AppColors.hairline)
+            }
+            if let onSeeAll {
+                Button(action: onSeeAll) {
+                    HStack(spacing: AppSpacing.xxs) {
+                        Text("Бүх гүйлгээ харах")
+                        Image(systemName: "arrow.right").accessibilityHidden(true)
                     }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: AppSpacing.xxs) {
-                        AmountView(value: item.amount, font: AppTypography.body.weight(.semibold), signed: true)
-                            .fixedSize()
-                        if item.status != .succeeded { StatusBadge(item.status) }
-                    }
+                    .font(AppTypography.supporting.weight(.semibold))
+                    .foregroundStyle(AppColors.primaryText)
+                    .frame(maxWidth: .infinity, minHeight: AppHitTarget.minimum, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                if item.id != items.last?.id { Divider().overlay(AppColors.hairline) }
+                .buttonStyle(.plain)
             }
         }
         .bentoCard()
+    }
+
+    /// Title, then "2026.11.17 · Амжилттай" — date and outcome on one line, amount on the right.
+    private func row(_ item: ActivityItem) -> some View {
+        let badge = item.status.badge
+        let isIncoming = item.amount > 0
+        return HStack(alignment: .center, spacing: AppSpacing.sm) {
+            VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                Text(item.title)
+                    .font(AppTypography.body.weight(.semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: AppSpacing.xxs) {
+                    Text(ActivityDateFormat.numeric(item.date))
+                        .foregroundStyle(AppColors.textSecondary)
+                        .monospacedDigit()
+                    Text("·").foregroundStyle(AppColors.textSecondary).accessibilityHidden(true)
+                    // Succeeded reads as quiet text; anything else takes its tone color.
+                    Text(badge.label)
+                        .foregroundStyle(item.status == .succeeded ? AppColors.textSecondary : badge.tone.colors.text)
+                        .fontWeight(item.status == .succeeded ? .regular : .semibold)
+                }
+                .font(AppTypography.caption)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            AmountView(value: item.amount, font: AppTypography.body.weight(.bold), signed: true)
+                .fixedSize()
+        }
+        .padding(.vertical, AppSpacing.xxs)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(item.title), \(isIncoming ? "Орлого" : "Зарлага") "
+                            + "\(MoneyFormat.spoken(item.amount.magnitude, hidden: hideBalances)), "
+                            + "\(ActivityDateFormat.numeric(item.date)), \(badge.label)")
+    }
+}
+
+/// "2026.11.17" — numeric, locale-independent (mn_MN would give Roman-numeral months).
+enum ActivityDateFormat {
+    static func numeric(_ date: Date, calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d.%02d.%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+}
+
+/// Secondary payment action, visibly a different kind of action than "Төлөлт хийх".
+struct ExtraPaymentRow: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: AppSpacing.sm) {
+                Image(systemName: "plus.circle")
+                    .font(.system(size: AppIconSize.lg, weight: .semibold))
+                    .foregroundStyle(AppColors.primaryText)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                    Text("Нэмэлт төлөлт")
+                        .font(AppTypography.body.weight(.semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                    Text("Хуваарьт төлөлтөөс гадна үндсэн зээлээ эрт төлөх")
+                        .font(AppTypography.footnote)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(AppTypography.caption.weight(.semibold))
+                    .foregroundStyle(AppColors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .bentoCard()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

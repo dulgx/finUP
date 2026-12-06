@@ -23,6 +23,8 @@ struct HomeLayout: Hashable, Sendable {
     let showsProducts: Bool
     let showsActivity: Bool
 
+    var isOverdue: Bool { if case .overdue = hero { true } else { false } }
+
     static func make(from snapshot: DashboardSnapshot) -> HomeLayout {
         let openLoans = snapshot.loans.filter { $0.status != .closed }
         let application = snapshot.application.flatMap { $0.isInProgress ? $0 : nil }

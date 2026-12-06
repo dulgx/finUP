@@ -73,7 +73,7 @@ struct TransactionsView: View {
         LazyVStack(alignment: .leading, spacing: AppSpacing.cardGap) {
             ForEach(months) { month in
                 Text(month.title)
-                    .font(AppTypography.cardTitle)
+                    .font(AppTypography.sectionTitle)
                     .foregroundStyle(AppColors.textPrimary)
                     .padding(.top, AppSpacing.sm)
                     .accessibilityAddTraits(.isHeader)

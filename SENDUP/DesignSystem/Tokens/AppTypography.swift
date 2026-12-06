@@ -8,12 +8,12 @@ enum AppTypography {
     static let heroTitle    = Font.system(.title, weight: .heavy).italic()
     /// 28 pt · Bold
     static let pageTitle    = Font.system(.title, weight: .bold)
-    /// 22 pt · Semibold
-    static let sectionTitle = Font.system(.title2, weight: .semibold)
+    /// 22 pt · Bold · Italic — section headings ("Идэвхтэй", month groups). Editorial voice below the hero.
+    static let sectionTitle = Font.system(.title2, weight: .bold).italic()
     /// 17 pt · Semibold
     static let cardTitle    = Font.system(.headline)
-    /// 20 pt · Semibold — amount inside a metric card.
-    static let metric       = Font.system(.title3, weight: .semibold)
+    /// 20 pt · Bold · Italic — amount or key figure inside a metric card (amounts are always bold italic).
+    static let metric       = Font.system(.title3, weight: .bold).italic()
     /// 16 pt · Regular
     static let body         = Font.system(.callout)
     /// 15 pt · Regular
