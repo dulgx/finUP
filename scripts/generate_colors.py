@@ -38,7 +38,7 @@ TOKENS = {
     "TextOnPrimary":      (NAVY_950,  NAVY_950),
     "PrimaryText":        ("#007F42", GREEN_500),   # links / tinted text; brand green fails as text on white
     "PrimarySoft":        ("#E0FCEF", "#0F3B2C"),
-    "Mint":               (GREEN_400, GREEN_400),
+    "BrandMint":          (GREEN_400, GREEN_400),   # not "Mint": clashes with system Color.mint
     "Lavender":           (LAVENDER_300, LAVENDER_300),
     # Status: fill / text / tint
     "SuccessFill": ("#107A4F", "#107A4F"), "SuccessText": ("#107A4F", "#19BB7A"), "SuccessTint": ("#E3F4ED", "#183D44"),
@@ -59,7 +59,7 @@ CONTRAST_PAIRS = (
     + [("TextSecondary", "NeutralTint")]
     + [(f"{k}Text", s) for k in ["Success", "Warning", "Danger", "Info", "Neutral"] for s in SURFACES + [f"{k}Tint"]]
     + [("TextOnFill", f"{k}Fill") for k in ["Success", "Warning", "Danger", "Info", "Neutral"]]
-    + [("TextOnPrimary", "PrimaryFill"), ("TextOnPrimary", "PrimaryFillPressed"), ("TextOnPrimary", "Mint"),
+    + [("TextOnPrimary", "PrimaryFill"), ("TextOnPrimary", "PrimaryFillPressed"), ("TextOnPrimary", "BrandMint"),
        ("PrimaryText", "PrimarySoft"), ("TextPrimary", "PrimarySoft")]
 )
 MIN_RATIO = 4.5
@@ -127,9 +127,7 @@ def main():
         write(os.path.join(COLORS_DIR, f"{name}.colorset", "Contents.json"), colorset(light, dark))
     # Global accent = PrimaryText: system tints it as TEXT (links, toggles), so it must pass contrast
     write(os.path.join(CATALOG, "AccentColor.colorset", "Contents.json"), colorset(*TOKENS["PrimaryText"]))
-    # Empty single-size app icon placeholder
-    write(os.path.join(CATALOG, "AppIcon.appiconset", "Contents.json"),
-          {"images": [{"idiom": "universal", "platform": "ios", "size": "1024x1024"}], **info})
+    # AppIcon is owned by scripts/render_app_icon.swift — not touched here.
     print(f"Wrote {len(TOKENS)} color sets to {os.path.relpath(COLORS_DIR, ROOT)}")
 
 

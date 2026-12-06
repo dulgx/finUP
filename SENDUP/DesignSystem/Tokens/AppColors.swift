@@ -22,7 +22,7 @@ enum AppColors {
     /// Green that passes as text: links, tinted labels, icons on surfaces.
     static let primaryText = Color(.primaryText)
     static let primarySoft = Color(.primarySoft)
-    static let mint        = Color(.mint)
+    static let mint        = Color(.brandMint)
     static let lavender    = Color(.lavender)
 
     // MARK: Status

@@ -4,8 +4,7 @@ import SwiftUI
 /// Not a production component — remove from the root once Home (Phase 03) exists.
 struct TokenGalleryView: View {
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: AppSpacing.sectionGap) {
                     section("Гадаргуу ба текст") { surfaceSwatches }
                     section("Брэнд") { brandSwatches }
@@ -17,9 +16,8 @@ struct TokenGalleryView: View {
                 .padding(.horizontal, AppSpacing.screenMargin)
                 .padding(.vertical, AppSpacing.md)
             }
-            .background(AppColors.background)
-            .navigationTitle("SENDUP Tokens")
-        }
+        .background(AppColors.background)
+        .navigationTitle("Tokens")
     }
 
     // MARK: Sections
@@ -157,6 +155,6 @@ struct TokenGalleryView: View {
     }
 }
 
-#Preview("Light") { TokenGalleryView().preferredColorScheme(.light) }
-#Preview("Dark") { TokenGalleryView().preferredColorScheme(.dark) }
-#Preview("AX3") { TokenGalleryView().dynamicTypeSize(.accessibility3) }
+#Preview("Light") { NavigationStack { TokenGalleryView() }.preferredColorScheme(.light) }
+#Preview("Dark") { NavigationStack { TokenGalleryView() }.preferredColorScheme(.dark) }
+#Preview("AX3") { NavigationStack { TokenGalleryView() }.dynamicTypeSize(.accessibility3) }

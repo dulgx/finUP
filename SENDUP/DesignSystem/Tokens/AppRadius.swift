@@ -12,7 +12,8 @@ enum AppRadius {
     static let xxl: CGFloat = 24   // radius-2xl — modals, hero cards
 
     // MARK: Semantic
-    static let control = md
+    static let control = md      // inputs
+    static let button  = lg      // Art Direction: buttons 14–16
     static let card    = xl
     static let feature = xxl
     static let sheet   = xxl
