@@ -69,7 +69,7 @@ actor MockPaymentRepository: PaymentRepository {
             overdueAmount: loan.overdue?.amount,
             customRange: isOpen && loan.outstanding >= minimum ? minimum...loan.outstanding : nil,
             allowsEarlySettlement: isOpen,
-            merchantName: "SENDUP ББСБ",
+            merchantName: "FinUP ББСБ",
             allocationNote: "Төлөлт эхлээд хугацаа хэтэрсэн дүн, дараа нь хүү, үлдсэн нь үндсэн зээлд төвлөрнө.",
             methods: Self.methods,
             asOf: .now)

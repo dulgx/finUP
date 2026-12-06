@@ -1,6 +1,6 @@
-# SENDUP — Design System v1.4
+# FinUP — Design System v1.5
 
-**Product:** SENDUP — mobile lending app  
+**Product:** FinUP — mobile lending app (formerly SENDUP; Xcode project, target and folders keep the `SENDUP` name)  
 **Platform:** iOS 26.0+ (iPhone)  
 **UI technology:** SwiftUI  
 **Visual direction:** Modern Minimal Fintech · Bold Editorial · Friendly Digital Banking (Art Direction v1.0)  
@@ -12,6 +12,15 @@
 ---
 
 ## 0. Changelog
+
+### v1.5 — 6 December 2026 · Rename to FinUP + editorial refresh
+
+| # | Area | Change | Reason |
+|---|---|---|---|
+| 1 | Brand | Product name **SENDUP → FinUP** (home-screen name, Face ID text, receipts, consent copy). The "UP" app icon and green/navy palette are unchanged. Xcode project, target, bundle ID and folders keep `SENDUP`. | Product decision. Trademark/App Store clearance still to be confirmed (A-01). |
+| 2 | Typography | All navigation titles heavy italic (UIKit appearance); `metric` and `sectionTitle` bold italic. | Art Direction "Bold Editorial" was only visible on the Home greeting and hero amount. |
+| 3 | Icons | Tab icons unified: `house`, `wallet.bifold`, `arrow.left.arrow.right.circle`, `bell`, `person.crop.circle`. | Mixed glyph weight and dated `banknote`. |
+| 4 | Home / Loans | Compact header, discreet toggle on the balance card, full-width primary pay CTA, richer progress, dated recent activity; product discovery moved into the Зээл tab. | UX review. |
 
 ### v1.4 — 6 December 2026 · Art Direction v1.0 + Phase 03
 
@@ -1214,12 +1223,12 @@ Dark mode and accessibility are built in from Phase 01, not deferred to Phase 08
 
 ## 14. Final art direction
 
-**SENDUP should feel like a premium iOS banking app, not a generic loan form.**
+**FinUP should feel like a premium iOS banking app, not a generic loan form.**
 
 - Bento Grid is the dominant dashboard composition.
 - Solid, calm surfaces carry financial information.
 - Liquid Glass is selective and reserved for the control layer.
-- SENDUP green is the signature accent, always paired with navy; it marks actions, not data.
+- FinUP green is the signature accent, always paired with navy; it marks actions, not data.
 - Typography and spacing establish hierarchy before decoration.
 - Every card has a clear information purpose or action.
 - Financial transparency and user trust take priority over visual effects.
@@ -1232,7 +1241,7 @@ Dark mode and accessibility are built in from Phase 01, not deferred to Phase 08
 - Buttons 54 pt, radius 16; cards radius 20 with a hairline border; shadow only on hero cards.
 - Press feedback 120 ms; hero amounts count up in 500 ms.
 - Avoid: heavy gradients, glassmorphism on content, colorful cards, full-green backgrounds.
-- Components are product-neutral (amount, status, card, button), so SENDUP can grow from lending into a broader financial platform without a redesign.
+- Components are product-neutral (amount, status, card, button), so FinUP can grow from lending into a broader financial platform without a redesign.
 
 ---
 

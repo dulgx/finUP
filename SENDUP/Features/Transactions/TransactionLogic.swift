@@ -105,7 +105,7 @@ extension Transaction {
     /// Plain-text receipt for sharing. Built only on an explicit customer action.
     func receiptText(calendar: Calendar = .current) -> String {
         var lines = [
-            "SENDUP — Гүйлгээний баримт",
+            "FinUP — Гүйлгээний баримт",
             "Төрөл: \(kind.title)",
             "Гүйлгээ: \(title)",
             "Дүн: \(MoneyFormat.signed(amount))",

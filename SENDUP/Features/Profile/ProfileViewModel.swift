@@ -207,7 +207,7 @@ final class ProfileViewModel {
     func biometricToggleResult(enable: Bool) async -> Bool {
         guard enable else { return false }
         guard case .available(let kind) = biometricAvailability else { return false }
-        return await biometrics.authenticate("\(kind.title)-ээр SENDUP-д нэвтрэхийг идэвхжүүлэх")
+        return await biometrics.authenticate("\(kind.title)-ээр FinUP-д нэвтрэхийг идэвхжүүлэх")
     }
 
     // MARK: Sign out

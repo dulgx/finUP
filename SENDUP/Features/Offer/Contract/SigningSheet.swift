@@ -108,7 +108,7 @@ struct SigningSheet: View {
             }
             .disabled(!OTPCode.isComplete(viewModel.code, length: viewModel.codeLength) && !verifying)
 
-            Text("Кодыг хэнд ч бүү хэлээрэй. SENDUP-ийн ажилтан танаас код асуухгүй.")
+            Text("Кодыг хэнд ч бүү хэлээрэй. FinUP-ын ажилтан танаас код асуухгүй.")
                 .font(AppTypography.footnote)
                 .foregroundStyle(AppColors.textSecondary)
 

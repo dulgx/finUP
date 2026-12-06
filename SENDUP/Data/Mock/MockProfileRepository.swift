@@ -97,7 +97,7 @@ actor MockProfileRepository: ProfileRepository {
         let effective = Date(timeIntervalSince1970: 1_767_225_600) // 2026-01-01
         let documents = [
             LegalDocument(id: "terms", title: "Үйлчилгээний нөхцөл", version: "1.0", effectiveDate: effective,
-                          summary: "SENDUP аппликейшнийг ашиглах ерөнхий нөхцөл, талуудын эрх үүрэг."),
+                          summary: "FinUP аппликейшнийг ашиглах ерөнхий нөхцөл, талуудын эрх үүрэг."),
             LegalDocument(id: "privacy", title: "Нууцлалын бодлого", version: "1.0", effectiveDate: effective,
                           summary: "Бид таны хувийн мэдээллийг хэрхэн цуглуулж, ашиглаж, хамгаалдаг тухай."),
             LegalDocument(id: "consent", title: "Зээлийн мэдээллийн сангаас лавлагаа авах зөвшөөрөл",

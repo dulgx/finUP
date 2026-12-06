@@ -1,9 +1,9 @@
-# SENDUP — Mobile Loan App Functional Requirements
+# FinUP — Mobile Loan App Functional Requirements
 
 **Document type:** Product Requirements / Functional Specification  
 **Version:** 1.0  
 **Status:** Draft for product, UX, engineering, and operations review  
-**Product name:** SENDUP *(working title; trademark and domain clearance not confirmed)*  
+**Product name:** FinUP *(working title, renamed from SENDUP on 6 December 2026; code and target names stay `SENDUP`; trademark and domain clearance not confirmed)*  
 **Platform:** iOS and Android  
 **Primary market:** Mongolia  
 **Primary language:** Mongolian (`mn-MN`)  
@@ -92,7 +92,7 @@ The app may display the results of these back-office processes through APIs, but
 
 | ID | Assumption / open decision | Required owner |
 |---|---|---|
-| A-01 | SENDUP is a working product name only | Product / Legal |
+| A-01 | FinUP is a working product name only | Product / Legal |
 | A-02 | Initial release targets individual borrowers in Mongolia | Product |
 | A-03 | Loan products, limits, rates, fees, terms, and eligibility are server-configured | Product / Risk |
 | A-04 | The lender's backend is the source of truth for loan amounts, balances, rates, schedules, and statuses | Engineering |

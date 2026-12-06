@@ -258,11 +258,11 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = SENDUP;
+				INFOPLIST_KEY_CFBundleDisplayName = FinUP;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID-ээр SENDUP-д аюулгүй, хурдан нэвтрэхийн тулд ашиглана.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID-ээр FinUP-д аюулгүй, хурдан нэвтрэхийн тулд ашиглана.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -286,11 +286,11 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = SENDUP;
+				INFOPLIST_KEY_CFBundleDisplayName = FinUP;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID-ээр SENDUP-д аюулгүй, хурдан нэвтрэхийн тулд ашиглана.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID-ээр FinUP-д аюулгүй, хурдан нэвтрэхийн тулд ашиглана.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
